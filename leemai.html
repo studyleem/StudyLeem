@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script src="/js/domain-guard.js"></script>
-<script src="/js/icons.js"></script>
+<script src="/domain-guard.js"></script>
+<script src="/icons.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LeemAI – FBISE AI Tutor, Quiz &amp; Paper Checker | StudyLeem</title>
@@ -26,27 +26,46 @@
 <meta name="twitter:description" content="LeemAI is an AI-powered study assistant personalized for FBISE Class 9–12: ask questions, take AI quizzes with score and review, and get your paper checked.">
 <meta name="twitter:image" content="https://studyleem.vercel.app/og-image.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://studyleem.vercel.app/leemai#app","name":"LeemAI","url":"https://studyleem.vercel.app/leemai","applicationCategory":"EducationalApplication","operatingSystem":"Any (web browser)","description":"LeemAI is an AI-powered study assistant personalized for FBISE (Federal Board Pakistan) Classes 9-12: ask questions, generate class and subject quizzes with score and review, and get papers checked from a photo.","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"},"inLanguage":["en","ur"],"audience":{"@type":"EducationalAudience","educationalRole":"student"},"publisher":{"@id":"https://studyleem.vercel.app/#org"},"featureList":["AI tutor personalized for FBISE Class 9-12","AI quiz generator by class, subject and chapter with score, review and study plan","AI paper checker with question-wise marks from a photo","Answers in English, Urdu and Roman Urdu","Photos are not stored on StudyLeem servers"]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is LeemAI?","acceptedAnswer":{"@type":"Answer","text":"LeemAI is the AI-powered study assistant of StudyLeem, personalized for the Federal Board (FBISE) syllabus of Classes 9, 10, 11 and 12. It answers questions, creates quizzes and checks handwritten papers."}},{"@type":"Question","name":"Is LeemAI free?","acceptedAnswer":{"@type":"Answer","text":"Yes. LeemAI, the FBISE notes and the books on StudyLeem are free to use."}},{"@type":"Question","name":"How does the LeemAI quiz work?","acceptedAnswer":{"@type":"Answer","text":"Choose your class and subject, optionally a chapter, the number of questions and the difficulty. LeemAI generates multiple-choice questions in FBISE style. When you finish you get your score, a review of every answer with explanations, and a personal study plan with suggestions."}},{"@type":"Question","name":"How does the AI paper checker work?","acceptedAnswer":{"@type":"Answer","text":"Select your class and subject, enter the total marks and upload clear photos of your solved paper. LeemAI reads your answers and gives question-wise marks, mistakes, model answers and tips. The marks are an AI estimate for practice and are not official FBISE marks."}},{"@type":"Question","name":"Does StudyLeem store my paper photos?","acceptedAnswer":{"@type":"Answer","text":"No. Photos are compressed in your browser and sent only to process your request. StudyLeem does not save them on its server, in a database or in storage. You can also remove them from your device with one tap."}},{"@type":"Question","name":"Which classes and subjects does LeemAI support?","acceptedAnswer":{"@type":"Answer","text":"Classes 9, 10, 11 and 12 of FBISE, including Physics, Chemistry, Biology, Mathematics, Computer Science, English, Urdu, Islamiat, Pakistan Studies, Economics and Statistics."}},{"@type":"Question","name":"Can I ask LeemAI in Urdu or Roman Urdu?","acceptedAnswer":{"@type":"Answer","text":"Yes. You can write in English, Urdu or Roman Urdu and LeemAI replies in the same language. You can also attach a photo of a question."}}]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://studyleem.vercel.app/"},{"@type":"ListItem","position":2,"name":"LeemAI","item":"https://studyleem.vercel.app/leemai"}]}]}</script>
+<meta name="author" content="StudyLeem">
+<meta name="theme-color" content="#2563eb">
+<meta name="author" content="StudyLeem">
+<meta name="theme-color" content="#2563eb">
+<meta name="author" content="StudyLeem">
+<meta name="theme-color" content="#2563eb">
+<meta name="author" content="StudyLeem">
+<meta name="theme-color" content="#2563eb">
+<meta name="author" content="StudyLeem">
+<meta name="theme-color" content="#2563eb">
+<meta name="author" content="StudyLeem">
+<meta name="theme-color" content="#2563eb">
+<meta name="author" content="StudyLeem">
+<meta name="theme-color" content="#2563eb">
+<meta name="author" content="StudyLeem">
+<meta name="theme-color" content="#2563eb">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
 <link rel="apple-touch-icon" href="/favicon-192.png">
 <link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/css/styles.css">
-<link rel="stylesheet" href="/css/pro.css">
-<link rel="stylesheet" href="/css/theme.css">
-<link rel="stylesheet" href="/css/leemai.css">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/pro.css">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/leemai.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZNNDTM33RB"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-ZNNDTM33RB');</script>
+
 <style>
 /* ── LeemAI-specific styles (no changes to styles.css) ── */
+
 .leemai-page {
   display: flex;
   flex-direction: column;
   height: calc(100vh - 71px); /* full height minus header */
 }
+
 /* Page intro banner */
 .leemai-banner {
   background: linear-gradient(135deg, #1e40af 0%, #2563eb 60%, #1d4ed8 100%);
@@ -82,6 +101,7 @@
   font-size: 0.75rem;
   font-weight: 500;
 }
+
 /* Chat layout */
 .chat-layout {
   display: flex;
@@ -89,6 +109,7 @@
   overflow: hidden;
   background: var(--bg-light);
 }
+
 /* Sidebar */
 .chat-sidebar {
   width: 240px;
@@ -140,6 +161,7 @@
   color: white;
 }
 .chip-icon { font-size: 1rem; flex-shrink: 0; }
+
 .quick-qs { display: flex; flex-direction: column; gap: 0.4rem; }
 .quick-q {
   padding: 0.55rem 0.75rem;
@@ -159,6 +181,7 @@
   color: var(--primary);
   background: #eff6ff;
 }
+
 /* Main chat area */
 .chat-main {
   flex: 1;
@@ -166,6 +189,7 @@
   flex-direction: column;
   overflow: hidden;
 }
+
 /* Messages */
 #chatMessages {
   flex: 1;
@@ -178,6 +202,7 @@
 }
 #chatMessages::-webkit-scrollbar { width: 5px; }
 #chatMessages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
 /* Welcome state */
 .welcome-state {
   display: flex;
@@ -229,6 +254,7 @@
   color: var(--primary);
   background: #eff6ff;
 }
+
 /* Message rows */
 .msg-row {
   display: flex;
@@ -242,6 +268,7 @@
 }
 .msg-row.user { align-self: flex-end; flex-direction: row-reverse; }
 .msg-row.ai   { align-self: flex-start; }
+
 .msg-avatar {
   width: 34px; height: 34px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
@@ -258,6 +285,7 @@
   border: 2px solid #bfdbfe;
   font-size: 1rem;
 }
+
 .msg-content { max-width: calc(100% - 46px); }
 .msg-bubble {
   padding: 0.875rem 1.1rem;
@@ -277,6 +305,7 @@
   border-radius: 4px 14px 14px 14px;
   box-shadow: 0 1px 4px rgba(0,0,0,0.05);
 }
+
 /* AI bubble markdown */
 .msg-row.ai .msg-bubble strong { color: var(--primary); font-weight: 600; }
 .msg-row.ai .msg-bubble em     { color: var(--text-light); font-style: italic; }
@@ -284,6 +313,7 @@
 .msg-row.ai .msg-bubble li     { margin-bottom: 0.35rem; }
 .msg-row.ai .msg-bubble p      { margin-bottom: 0.5rem; }
 .msg-row.ai .msg-bubble p:last-child { margin-bottom: 0; }
+
 /* Confidence bar */
 .conf-row {
   display: flex; align-items: center; gap: 0.5rem;
@@ -307,6 +337,7 @@
   padding: 0.15rem 0.5rem; border-radius: 10px;
   font-size: 0.7rem; font-weight: 600;
 }
+
 /* Typing dots */
 .typing-dots { display: flex; gap: 4px; align-items: center; padding: 0.2rem 0; }
 .typing-dots span {
@@ -320,6 +351,7 @@
   0%,60%,100% { transform: translateY(0); }
   30%         { transform: translateY(-5px); }
 }
+
 /* Input bar */
 .sl-limit-note{text-align:center;font-size:.78rem;color:#64748b;padding:.45rem 1rem 0;background:#fff}
 .sl-limit-note.sl-locked{color:#b45309;font-weight:600}
@@ -354,6 +386,7 @@
   box-shadow: 0 0 0 3px rgba(37,99,235,0.08);
 }
 .chat-input-bar textarea::placeholder { color: var(--text-lighter); }
+
 #sendBtn {
   width: 44px; height: 44px;
   background: var(--primary);
@@ -376,6 +409,7 @@
   text-align: center; padding: 0.35rem 0;
   flex-shrink: 0;
 }
+
 /* Floating Ask LeemAI button (shown on other pages) */
 .leemai-fab {
   position: fixed;
@@ -397,6 +431,7 @@
   box-shadow: 0 8px 28px rgba(37,99,235,0.5);
   color: white;
 }
+
 /* Responsive */
 @media (max-width: 768px) {
   .leemai-page { height: auto; min-height: calc(100vh - 71px); }
@@ -645,8 +680,8 @@
   </div>
 </footer>
 
-<script type="module" src="/js/firebase-client.js"></script>
-<script src="/js/leemai.js"></script>
+<script type="module" src="/firebase-client.js"></script>
+<script src="/leemai.js"></script>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </body>

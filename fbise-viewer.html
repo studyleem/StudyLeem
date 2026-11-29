@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script src="/js/domain-guard.js"></script>
-<script src="/js/icons.js"></script>
+<script src="/domain-guard.js"></script>
+<script src="/icons.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title id="pageTitle">FBISE Notes PDF Viewer | StudyLeem</title>
@@ -26,13 +26,21 @@
 <meta name="twitter:title" content="FBISE Notes PDF Viewer | StudyLeem">
 <meta name="twitter:description" content="Read free FBISE notes online and ask LeemAI, the AI tutor, about any page.">
 <meta name="twitter:image" content="https://studyleem.vercel.app/og-image.png">
-<script src="/js/seo.js"></script>
+<script src="/seo.js"></script>
+<meta name="author" content="StudyLeem">
+<meta name="theme-color" content="#2563eb">
+<meta name="author" content="StudyLeem">
+<meta name="theme-color" content="#2563eb">
+<meta name="author" content="StudyLeem">
+<meta name="theme-color" content="#2563eb">
+<meta name="author" content="StudyLeem">
+<meta name="theme-color" content="#2563eb">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
 <link rel="apple-touch-icon" href="/favicon-192.png">
-<link rel="stylesheet" href="/css/styles.css">
-<link rel="stylesheet" href="/css/pro.css">
-<link rel="stylesheet" href="/css/theme.css">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/pro.css">
+<link rel="stylesheet" href="/theme.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZNNDTM33RB"></script>
@@ -40,6 +48,7 @@
 <style>
 *,*::before,*::after{box-sizing:border-box;}
 body{display:flex;flex-direction:column;min-height:100vh;margin:0;font-family:'Inter',sans-serif;background:#0f1117;}
+
 /* ── Top bar ── */
 .viewer-bar{
   background:linear-gradient(135deg,#1e40af,#2563eb);
@@ -67,6 +76,7 @@ body{display:flex;flex-direction:column;min-height:100vh;margin:0;font-family:'I
   font-family:inherit;
 }
 .viewer-btn:hover{background:rgba(255,255,255,.28);}
+
 /* ── Breadcrumb ── */
 .viewer-breadcrumb{
   display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;
@@ -77,6 +87,7 @@ body{display:flex;flex-direction:column;min-height:100vh;margin:0;font-family:'I
 .viewer-breadcrumb a:hover{color:#93c5fd;}
 .viewer-breadcrumb .sep{color:#374151;}
 .viewer-breadcrumb strong{color:#93c5fd;}
+
 /* ── Chapter switcher bar ── */
 .chapter-nav{
   display:flex;align-items:stretch;gap:0;
@@ -105,6 +116,7 @@ body{display:flex;flex-direction:column;min-height:100vh;margin:0;font-family:'I
 }
 .ch-arrow:hover{background:#252b40;color:#60a5fa;}
 .ch-arrow.disabled{opacity:.28;pointer-events:none;cursor:default;}
+
 /* ── PDF container ── */
 .viewer-wrap{flex:1;display:flex;flex-direction:column;}
 .pdf-container{flex:1;position:relative;min-height:calc(100vh - 120px);background:#1e1e2e;}
@@ -133,6 +145,7 @@ body{display:flex;flex-direction:column;min-height:100vh;margin:0;font-family:'I
   font-family:inherit;margin-top:.35rem;
 }
 .fallback-btn:hover{background:#1d4ed8;}
+
 /* Anti-download overlay — covers GDrive's download icon top-right of iframe */
 .anti-dl-overlay{
   position:absolute;top:0;right:0;
@@ -140,6 +153,7 @@ body{display:flex;flex-direction:column;min-height:100vh;margin:0;font-family:'I
   z-index:10;cursor:not-allowed;
   /* totally transparent — blocks pointer events only */
 }
+
 /* ── Download modal ── */
 .dl-backdrop{
   position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:300;
@@ -156,6 +170,7 @@ body{display:flex;flex-direction:column;min-height:100vh;margin:0;font-family:'I
 .dl-modal-icon{font-size:2.4rem;margin-bottom:.6rem;}
 .dl-modal h3{margin:0 0 .45rem;font-size:1.15rem;color:#f1f5f9;font-weight:700;}
 .dl-modal p{margin:0 0 1rem;font-size:.86rem;color:#94a3b8;line-height:1.55;}
+
 /* SVG countdown ring */
 .dl-ring-wrap{
   width:80px;height:80px;margin:.5rem auto 1rem;
@@ -166,6 +181,7 @@ body{display:flex;flex-direction:column;min-height:100vh;margin:0;font-family:'I
 .dl-ring-prog{fill:none;stroke:#3b82f6;stroke-width:6;stroke-linecap:round;
   transition:stroke-dashoffset 1s linear;}
 .dl-ring-num{font-size:1.7rem;font-weight:700;color:#60a5fa;position:relative;z-index:1;}
+
 .dl-hint{font-size:.75rem;color:#475569;margin-top:.25rem;}
 .dl-actions{display:flex;gap:.65rem;margin-top:1.25rem;justify-content:center;}
 .dl-btn{
@@ -178,6 +194,7 @@ body{display:flex;flex-direction:column;min-height:100vh;margin:0;font-family:'I
 .dl-go{background:#2563eb;color:#fff;}
 .dl-go:hover:not(:disabled){background:#1d4ed8;}
 .dl-go:disabled{background:#1e2d4a;color:#475569;cursor:not-allowed;}
+
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:600px){
   .viewer-bar{padding:.55rem .7rem;gap:.4rem;}
@@ -260,9 +277,9 @@ body{display:flex;flex-direction:column;min-height:100vh;margin:0;font-family:'I
   </div>
 </div>
 
-<script type="module" src="/js/firebase-client.js"></script>
-<script src="/js/pdf-embed.js"></script>
-<script src="/js/fbise-viewer.js"></script>
+<script type="module" src="/firebase-client.js"></script>
+<script src="/pdf-embed.js"></script>
+<script src="/fbise-viewer.js"></script>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </body>

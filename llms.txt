@@ -7,7 +7,7 @@
 - Subjects include Physics, Chemistry, Biology, Mathematics, Computer Science, English, Urdu, Islamiat, Pakistan Studies, Economics and Statistics (availability depends on the class).
 - Every PDF can be read online inside the page with a built-in viewer and downloaded for free.
 - LeemAI: an AI tutor personalised for the FBISE syllabus. Students can ask questions (English, Urdu or Roman Urdu), generate class- and subject-wise quizzes with a score, answer review and study plan, and upload a photo of a solved paper to get estimated marks and feedback. Photos are not stored on StudyLeem servers. AI marks are estimates for practice, not official FBISE marks.
-- A study blog with new study tips and exam-preparation guides published twice a week.
+- A study blog with weekly study tips and exam-preparation guides.
 
 ## Key pages
 - [Home](https://studyleem.vercel.app/): overview and links to every class and subject
