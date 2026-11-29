@@ -161,3 +161,22 @@ input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0
 .facts{list-style:none;padding:0;margin:1rem 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.8rem}
 .facts li{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:.9rem 1rem;font-size:.9rem;line-height:1.6;color:#475569}.facts b{display:block;color:#0f172a;margin-bottom:.2rem}
 .ssr-list{padding-left:1.1rem;line-height:1.8;font-size:.95rem}.ssr-list a{color:#2563eb}
+
+/* ── Homepage chapter directory (professional collapsible link groups) ── */
+.dir-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem;margin-top:1rem;align-items:start}
+.dir-card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:1rem 1.1rem;box-shadow:0 2px 10px rgba(15,23,42,.05)}
+.dir-head{display:flex;align-items:center;gap:.8rem;text-decoration:none;color:#0f172a;margin-bottom:.6rem}
+.dir-num{width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#2563eb,#f97316);color:#fff;display:flex;align-items:center;justify-content:center;font:700 1.15rem Poppins,sans-serif;flex:none}
+.dir-head b{display:block;font-size:1.02rem}.dir-head small{color:#64748b;font-size:.78rem}
+.dir-sub{border-top:1px solid #eef2f7}
+.dir-sub summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.65rem .1rem;font:600 .92rem Inter,sans-serif;color:#0f172a}
+.dir-sub summary::-webkit-details-marker{display:none}
+.dir-sub summary::after{content:"+";font:600 1.1rem/1 Inter,sans-serif;color:#2563eb;margin-left:auto;padding-left:.5rem}
+.dir-sub[open] summary::after{content:"\2212"}
+.dir-sub summary em{font-style:normal;font-weight:500;font-size:.76rem;color:#64748b;background:#f1f5f9;border-radius:999px;padding:.12rem .55rem}
+.dir-sub summary:hover{color:#2563eb}
+.dir-chips{display:flex;flex-wrap:wrap;gap:.4rem;padding:.1rem 0 .85rem}
+.dir-chips a{display:inline-block;padding:.26rem .7rem;border:1px solid #dbeafe;background:#eff6ff;border-radius:999px;color:#1d4ed8;font:600 .78rem Inter,sans-serif;text-decoration:none}
+.dir-chips a:hover{background:#2563eb;color:#fff;border-color:#2563eb}
+.dir-chips a.dir-all{flex-basis:100%;text-align:center;background:#2563eb;color:#fff;border-color:#2563eb}
+.dir-chips a.dir-all:hover{background:#1d4ed8}

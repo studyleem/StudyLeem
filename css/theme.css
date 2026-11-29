@@ -35,7 +35,7 @@ h1,h2,h3,h4,.hero-title,.section-title{font-family:'Inter',system-ui,sans-serif;
 .hero-point{background:#fff;border:1px solid #c6e4f5;color:#25405a;backdrop-filter:none}
 .hero-point .ic{color:var(--primary)}
 
-/* ── Section headers with "Click More" ── */
+/* ── Section headers with "View all" ── */
 .section{padding-block:clamp(1.8rem,4vw,3rem);background:#fff}
 .section-title{font-size:clamp(1.3rem,2.6vw,1.75rem)}
 .section-subtitle{color:var(--muted)}
