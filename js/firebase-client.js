@@ -25,6 +25,12 @@ const firebaseConfig = {
 };
 
 const app  = initializeApp(firebaseConfig);
+
+/* ── Firebase Analytics (measurementId above). Loaded lazily and fully guarded: if it is blocked by an ad-blocker,
+      unsupported, or fails for any reason, login and Firestore are not affected. ── */
+import('https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics.js')
+  .then(({ getAnalytics, isSupported }) => isSupported().then(ok => { if (ok) window.slAnalytics = getAnalytics(app); }))
+  .catch(() => {});
 const db   = getFirestore(app);
 const auth = getAuth(app);
 

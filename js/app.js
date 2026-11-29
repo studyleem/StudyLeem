@@ -151,7 +151,7 @@ function loadPopularSubjects(materials) {
   const types = SLT.typesFrom(materials).filter(t => t.slug !== 'notes' && t.slug !== 'books');
   if (extra) {
     extra.innerHTML = types.map(t => `<section class="section"><div class="container">
-      <div class="sp-head"><h2>FBISE ${escHtml(t.label)} (Class 9, 10, 11, 12)</h2><a href="/fbise/${t.slug}" class="sp-more">Click More ${ic('arrow-right')}</a></div>
+      <div class="sp-head"><h2>FBISE ${escHtml(t.label)} (Class 9, 10, 11, 12)</h2><a href="/fbise/${t.slug}" class="sp-more">View all ${ic('arrow-right')}</a></div>
       <div class="sp-row" id="row-${t.slug}"><div class="loading">Loading...</div></div></div></section>`).join('');
     types.forEach(t => fill('row-' + t.slug, t.slug, t.label));
   }
@@ -182,23 +182,34 @@ function escHtml(t) {
 }
 
 
-/* SEO: crawlable links to every chapter page (reads the same materials already loaded) */
+/* SEO: crawlable links to every chapter page (reads the same materials already loaded).
+   Shown as a tidy directory: one card per class, one collapsible group per subject (links stay in the HTML, so Google can follow them). */
 function loadChapterLinks(materials) {
   const box = document.getElementById('chapterLinks');
   if (!box) return;
-  const seen = {}, byClass = { '9': [], '10': [], '11': [], '12': [] };
+  const seen = {}, byClass = { '9': {}, '10': {}, '11': {}, '12': {} };
   materials.forEach(m => {
     if (m.type !== 'notes' || (m.contentType && m.contentType !== 'chapter') || !m.chapterNumber) return;
+    const cls = String(m.class);
+    if (!byClass[cls]) return;
     const subj = m.subjectSlug || toSlug(m.subject || '');
     const slug = m.chapterSlug || `chapter-${m.chapterNumber}`;
-    const href = `/fbise/${m.class}/${subj}/notes/${slug}`;
-    if (seen[href] || !byClass[String(m.class)]) return;
+    const href = `/fbise/${cls}/${subj}/notes/${slug}`;
+    if (seen[href]) return;
     seen[href] = 1;
-    byClass[String(m.class)].push({ href, subject: m.subject || subj, n: Number(m.chapterNumber) || 0 });
+    const g = byClass[cls][subj] || (byClass[cls][subj] = { name: m.subject || subj, slug: subj, items: [] });
+    g.items.push({ href, n: Number(m.chapterNumber) || 0 });
   });
-  box.innerHTML = Object.keys(byClass).filter(c => byClass[c].length).map(c => {
-    const items = byClass[c].sort((a, b) => a.subject.localeCompare(b.subject) || a.n - b.n);
-    return `<div class="sl-ln-group"><h3>Class ${c} Chapter-wise Notes</h3><div class="sl-ln-links">` +
-      items.map(i => `<a href="${i.href}">Class ${c} ${escHtml(i.subject)} Chapter ${i.n} Notes</a>`).join('') + '</div></div>';
+  const STAGE = { '9': 'SSC Part-I', '10': 'SSC Part-II', '11': 'HSSC Part-I', '12': 'HSSC Part-II' };
+  box.innerHTML = Object.keys(byClass).filter(c => Object.keys(byClass[c]).length).map(c => {
+    const subs = Object.keys(byClass[c]).map(k => byClass[c][k]).sort((a, b) => a.name.localeCompare(b.name));
+    return `<div class="dir-card"><a class="dir-head" href="/fbise/${c}"><span class="dir-num">${c}</span><span><b>Class ${c}</b><small>${STAGE[c]} · ${subs.length} subject${subs.length === 1 ? '' : 's'}</small></span></a>` +
+      subs.map(g => {
+        const items = g.items.sort((a, b) => a.n - b.n);
+        return `<details class="dir-sub"><summary>${escHtml(g.name)}<em>${items.length} chapter${items.length === 1 ? '' : 's'}</em></summary>` +
+          `<div class="dir-chips"><a class="dir-all" href="/fbise/${c}/${g.slug}">Class ${c} ${escHtml(g.name)} – all notes</a>` +
+          items.map(i => `<a href="${i.href}" title="Class ${c} ${escHtml(g.name)} Chapter ${i.n} Notes">Chapter ${i.n}</a>`).join('') +
+          '</div></details>';
+      }).join('') + '</div>';
   }).join('');
 }

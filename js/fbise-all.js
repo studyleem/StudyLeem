@@ -1,4 +1,4 @@
-/* All classes for one material type: /fbise/notes and /fbise/books  (opened by "Click More" on the homepage) */
+/* All classes for one material type: /fbise/notes and /fbise/books  (opened by "View all" on the homepage) */
 (function () {
   'use strict';
   const type = (location.pathname.split('/').filter(Boolean)[1] || 'notes').toLowerCase();
@@ -19,7 +19,7 @@
       jsonld: [{ '@type': 'CollectionPage', name: `FBISE ${T} for Class 9, 10, 11 and 12`, url: `https://studyleem.vercel.app/fbise/${type}`, isPartOf: { '@type': 'WebSite', name: 'StudyLeem', url: 'https://studyleem.vercel.app' }, inLanguage: 'en' }]
     });
     document.getElementById('pageH1').textContent = `FBISE ${T} \u2013 Class 9 to 12`;
-    document.getElementById('pageSubtitle').textContent = `Every subject we have uploaded, class by class. Open "Click More" to see the full list for a class.`;
+    document.getElementById('pageSubtitle').textContent = `Every subject we have uploaded, class by class. Open "View all" to see the full list for a class.`;
     document.getElementById('breadClass').textContent = T;
     drawSwitcher(typeList);
   }
@@ -49,7 +49,7 @@
         const subjects = Object.values(map).sort((a, b) => a.name.localeCompare(b.name));
         const shown = subjects.slice(0, 6);
         html += `<section class="section" style="padding-block:1.4rem"><div class="container">
-          <div class="sp-head"><h2>${esc(LABEL[cls])} ${T}</h2><a href="/fbise/${type}/${cls}" class="sp-more">Click More ${MORE}</a></div>
+          <div class="sp-head"><h2>${esc(LABEL[cls])} ${T}</h2><a href="/fbise/${type}/${cls}" class="sp-more">View all ${MORE}</a></div>
           ${shown.length
             ? `<div class="sp-row">${shown.map(s => spCard(SLT.hubHref(cls, s.slug), cls, s.name, SLT.tag(type, T), s.cover)).join('')}</div>`
             : `<p class="sp-empty">No ${T.toLowerCase()} uploaded for Class ${cls} yet. Check back soon.</p>`}

@@ -7,7 +7,7 @@
   const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
   const WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   const icon = n => (window.ic ? window.ic(n) : '');
-  if (!window.LeemLimit) { const s = document.createElement('script'); s.src = '/leem-limit.js'; document.head.appendChild(s); }
+  if (!window.LeemLimit) { const s = document.createElement('script'); s.src = '/js/leem-limit.js'; document.head.appendChild(s); }
 
   /* ── styles ── */
   const css = document.createElement('style');

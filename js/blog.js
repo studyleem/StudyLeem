@@ -21,7 +21,7 @@
     function draw() {
       var list = posts.filter(function (p) { return (!cat || p.category === cat) && (!q || (p.title + ' ' + (p.excerpt || '') + ' ' + (p.keywords || '')).toLowerCase().indexOf(q) >= 0); });
       $('blogGrid').innerHTML = list.slice(0, shown).map(function (p) { return window.blogCard(p, 'h2'); }).join('') ||
-        '<div class="bl-empty" style="grid-column:1/-1">No articles found. New study articles are published every week – check back soon, or explore <a href="/fbise/notes">FBISE notes</a> and <a href="/leemai">LeemAI</a>.</div>';
+        '<div class="bl-empty" style="grid-column:1/-1">No articles found. New study articles are published twice a week – check back soon, or explore <a href="/fbise/notes">FBISE notes</a> and <a href="/leemai">LeemAI</a>.</div>';
       $('blogMore').style.display = list.length > shown ? 'block' : 'none';
     }
     whenBlog().then(function () { return Blog.listPublished(); }).then(function (p) {
