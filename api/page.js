@@ -198,6 +198,27 @@ function classPage(tpl, docs, c) {
   return h;
 }
 
+
+function typePage(tpl, docs, type) {
+  const items = docs.filter(m => m.type === type);
+  if (!items.length && type !== 'notes' && type !== 'books') return null;
+  const label = items.length ? typeLabel(items[0]) : (DEFAULTS[type] || titleCase(type.replace(/-/g, ' ')));
+  const url = '/fbise/' + type;
+  const title = `FBISE ${label} for Class 9, 10, 11 and 12 – Free PDF | StudyLeem`;
+  const desc = `Free FBISE ${label.toLowerCase()} for Class 9, 10, 11 and 12 (Federal Board Pakistan): ${items.length} PDF${items.length === 1 ? '' : 's'} by class and subject, with LeemAI, the AI tutor and quiz maker.`.slice(0, 300);
+  let h = setHead(tpl, { title, desc, kw: `FBISE ${label.toLowerCase()}, Federal Board ${label.toLowerCase()}, FBISE class 9 10 11 12 ${label.toLowerCase()}, free ${label.toLowerCase()} PDF, StudyLeem`, canonical: url, ld: [
+    { '@type': 'CollectionPage', name: `FBISE ${label}`, description: desc, url: SITE + url, inLanguage: 'en', isAccessibleForFree: true, isPartOf: { '@type': 'WebSite', name: 'StudyLeem', url: SITE } },
+    crumbLd([['Home', '/'], ['FBISE', '/fbise'], ['FBISE ' + label, url]])] });
+  h = swap(h, '<h1 id="pageH1">FBISE Study Materials</h1>', `<h1 id="pageH1">FBISE ${esc(label)} – Class 9, 10, 11 and 12</h1>`);
+  h = swap(h, '<p id="pageSubtitle">Select a subject to browse chapter-wise notes and books</p>', `<p id="pageSubtitle">${items.length} free ${esc(label.toLowerCase())} PDF${items.length === 1 ? '' : 's'} for Federal Board students – choose your class and subject</p>`);
+  const rows = ['9', '10', '11', '12'].map(c => {
+    const subs = {}; items.filter(m => m.class === c).forEach(m => { (subs[m.subjectSlug] = subs[m.subjectSlug] || { name: titleCase(m.subject || m.subjectSlug), n: 0 }).n++; });
+    const keys = Object.keys(subs).sort();
+    return `<h2><a href="/fbise/${c}">Class ${c} (${STAGE[c]})</a></h2>` + (keys.length ? `<ul class="ssr-list">${keys.map(k => `<li><a href="${hubHref(c, k)}">Class ${c} ${esc(subs[k].name)} ${esc(label)}</a> – ${subs[k].n} PDF${subs[k].n === 1 ? '' : 's'}</li>`).join('')}</ul>` : `<p>No ${esc(label.toLowerCase())} uploaded for Class ${c} yet.</p>`);
+  }).join('');
+  return swap(h, '<div id="classRows"><div class="container"><div class="loading">Loading...</div></div></div>', `<div id="classRows"><div class="container">${rows}</div></div>`);
+}
+
 function sitemapPage(tpl, docs) {
   const a = tpl.indexOf('<div class="main-content">'), b = tpl.indexOf('<footer');
   if (a < 0 || b < 0) return null;
@@ -215,7 +236,7 @@ function sitemapPage(tpl, docs) {
 /* ───── handler ───── */
 module.exports = async (req, res) => {
   const q = req.query || {}, kind = String(q.kind || '');
-  const file = { hub: 'fbise-hub.html', item: 'material.html', class: 'fbise-subject.html', sitemap: 'fbise-hub.html' }[kind];
+  const file = { hub: 'fbise-hub.html', item: 'material.html', class: 'fbise-subject.html', type: 'fbise-all.html', sitemap: 'fbise-hub.html' }[kind];
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   if (!file) { res.status(404).send('Not found'); return; }
   let tpl;
@@ -227,6 +248,7 @@ module.exports = async (req, res) => {
     if (kind === 'hub' && /^(9|10|11|12)$/.test(c) && s) html = hubPage(tpl, docs, c, s);
     else if (kind === 'item' && /^(9|10|11|12)$/.test(c) && s && type && slug) html = itemPage(tpl, docs, c, s, type, slug);
     else if (kind === 'class' && /^(9|10|11|12)$/.test(c)) html = classPage(tpl, docs, c);
+    else if (kind === 'type' && /^[a-z0-9][a-z0-9-]{1,40}$/.test(type)) html = typePage(tpl, docs, type);
     else if (kind === 'sitemap') html = sitemapPage(tpl, docs);
     if (!html) {                       // unknown class/subject/item: real 404 (not a "soft 404") with noindex
       status = 404;

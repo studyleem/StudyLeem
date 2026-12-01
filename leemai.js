@@ -158,6 +158,7 @@
     var q = input.value.trim();
     if (!q && !chatImg) return;
     var w = $('welcomeState'); if (w) w.remove();
+    if (window.track) track('leemai_question', { class: ctx.cls, subject: ctx.subject });
     var img = chatImg;
     addMsg('user', (img ? '<img class="chat-img" src="' + img + '" alt="Your question photo">' : '') + esc(q || 'Please solve the question in this photo.'));
     input.value = ''; input.style.height = 'auto'; clearChatImg();
@@ -229,7 +230,7 @@
       qView('quizRun'); drawQ();
     }).catch(function (err) { showSetupErr(err.message); qView('quizSetup'); });
   }
-  $('qStart').addEventListener('click', function () { startQuiz(); });
+  $('qStart').addEventListener('click', function () { if (window.track) track('leemai_quiz_start', { class: ctx.cls, subject: ctx.subject }); startQuiz(); });
 
   function tick() { var s = Math.floor((Date.now() - qStart) / 1000), el = $('qTime'); if (el) el.textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
 
@@ -374,6 +375,7 @@
   function totalLen(a) { return a.reduce(function (n, s) { return n + s.length; }, 0); }
 
   $('ckGo').addEventListener('click', function () {
+    if (window.track) track('leemai_paper_check', { class: ctx.cls, subject: ctx.subject });
     ckErr('');
     if (ctx.subject === 'all') return ckErr('Please select your subject in the bar above.');
     var total = Number($('ckMarks').value);

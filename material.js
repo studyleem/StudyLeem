@@ -119,7 +119,7 @@
 
   function actions() {
     var url = BASE + SLT.itemHref(cur), t = encodeURIComponent(cur.title + ' – StudyLeem');
-    $('downloadBtn').onclick = function () { StudyPDF.withTimer($('downloadBtn'), DOWNLOAD_WAIT, function () { return StudyPDF.download(rawUrl, cur.title); }); };
+    $('downloadBtn').onclick = function () { if (window.track) track('download_pdf', { item: cur.title, material_type: cur.type, class: cur.class, subject: cur.subject }); StudyPDF.withTimer($('downloadBtn'), DOWNLOAD_WAIT, function () { return StudyPDF.download(rawUrl, cur.title); }); };
     $('fullBtn').onclick = function () { StudyPDF.openModal(cur.title, rawUrl); };
     $('shareWa').href = 'https://wa.me/?text=' + t + '%20' + encodeURIComponent(url);
     $('copyBtn').onclick = function () { var b = this; (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { b.textContent = 'Copied!'; }, function () { prompt('Copy this link', url); }); };
