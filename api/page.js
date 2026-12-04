@@ -15,7 +15,7 @@ const PROJECT = 'studyleem0786';
 const KEY = 'AIzaSyD3v1qSVW-DIuqLhJFRESjl903VjH55umA';      // public Firebase web key (same as firebase-client.js)
 const FIELDS = ['type', 'typeLabel', 'class', 'subject', 'subjectSlug', 'title', 'description', 'chapterNumber', 'exerciseNumber', 'chapterSlug', 'contentType', 'review', 'createdAt', 'updatedAt'];
 const DEFAULTS = { notes: 'Notes', books: 'Books', exercises: 'Exercises', 'review-exercises': 'Review Exercises', 'mcqs-explanation': 'MCQs Explanation', 'past-papers': 'Past Papers' };
-const STAGE = { '9': 'SSC Part-I', '10': 'SSC Part-II', '11': 'HSSC Part-I', '12': 'HSSC Part-II' };
+const STAGE = { '5': 'Primary', '6': 'Middle', '7': 'Middle', '8': 'Middle', '9': 'SSC Part-I', '10': 'SSC Part-II', '11': 'HSSC Part-I', '12': 'HSSC Part-II' };
 
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const toSlug = s => String(s || '').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
@@ -204,14 +204,14 @@ function typePage(tpl, docs, type) {
   if (!items.length && type !== 'notes' && type !== 'books') return null;
   const label = items.length ? typeLabel(items[0]) : (DEFAULTS[type] || titleCase(type.replace(/-/g, ' ')));
   const url = '/fbise/' + type;
-  const title = `FBISE ${label} for Class 9, 10, 11 and 12 – Free PDF | StudyLeem`;
-  const desc = `Free FBISE ${label.toLowerCase()} for Class 9, 10, 11 and 12 (Federal Board Pakistan): ${items.length} PDF${items.length === 1 ? '' : 's'} by class and subject, with LeemAI, the AI tutor and quiz maker.`.slice(0, 300);
-  let h = setHead(tpl, { title, desc, kw: `FBISE ${label.toLowerCase()}, Federal Board ${label.toLowerCase()}, FBISE class 9 10 11 12 ${label.toLowerCase()}, free ${label.toLowerCase()} PDF, StudyLeem`, canonical: url, ld: [
+  const title = `FBISE ${label} for Class 5 to 12 – Free PDF | StudyLeem`;
+  const desc = `Free FBISE ${label.toLowerCase()} for Class 5 to 12 (Federal Board Pakistan): ${items.length} PDF${items.length === 1 ? '' : 's'} by class and subject, with LeemAI, the AI tutor and quiz maker.`.slice(0, 300);
+  let h = setHead(tpl, { title, desc, kw: `FBISE ${label.toLowerCase()}, Federal Board ${label.toLowerCase()}, FBISE class 5 6 7 8 9 10 11 12 ${label.toLowerCase()}, free ${label.toLowerCase()} PDF, StudyLeem`, canonical: url, ld: [
     { '@type': 'CollectionPage', name: `FBISE ${label}`, description: desc, url: SITE + url, inLanguage: 'en', isAccessibleForFree: true, isPartOf: { '@type': 'WebSite', name: 'StudyLeem', url: SITE } },
     crumbLd([['Home', '/'], ['FBISE', '/fbise'], ['FBISE ' + label, url]])] });
-  h = swap(h, '<h1 id="pageH1">FBISE Study Materials</h1>', `<h1 id="pageH1">FBISE ${esc(label)} – Class 9, 10, 11 and 12</h1>`);
+  h = swap(h, '<h1 id="pageH1">FBISE Study Materials</h1>', `<h1 id="pageH1">FBISE ${esc(label)} – Class 5 to 12</h1>`);
   h = swap(h, '<p id="pageSubtitle">Select a subject to browse chapter-wise notes and books</p>', `<p id="pageSubtitle">${items.length} free ${esc(label.toLowerCase())} PDF${items.length === 1 ? '' : 's'} for Federal Board students – choose your class and subject</p>`);
-  const rows = ['9', '10', '11', '12'].map(c => {
+  const rows = ['5', '6', '7', '8', '9', '10', '11', '12'].map(c => {
     const subs = {}; items.filter(m => m.class === c).forEach(m => { (subs[m.subjectSlug] = subs[m.subjectSlug] || { name: titleCase(m.subject || m.subjectSlug), n: 0 }).n++; });
     const keys = Object.keys(subs).sort();
     return `<h2><a href="/fbise/${c}">Class ${c} (${STAGE[c]})</a></h2>` + (keys.length ? `<ul class="ssr-list">${keys.map(k => `<li><a href="${hubHref(c, k)}">Class ${c} ${esc(subs[k].name)} ${esc(label)}</a> – ${subs[k].n} PDF${subs[k].n === 1 ? '' : 's'}</li>`).join('')}</ul>` : `<p>No ${esc(label.toLowerCase())} uploaded for Class ${c} yet.</p>`);
@@ -222,7 +222,7 @@ function typePage(tpl, docs, type) {
 function sitemapPage(tpl, docs) {
   const a = tpl.indexOf('<div class="main-content">'), b = tpl.indexOf('<footer');
   if (a < 0 || b < 0) return null;
-  const parts = ['9', '10', '11', '12'].map(c => {
+  const parts = ['5', '6', '7', '8', '9', '10', '11', '12'].map(c => {
     const subs = {}; docs.filter(m => m.class === c).forEach(m => { (subs[m.subjectSlug] = subs[m.subjectSlug] || { name: titleCase(m.subject || m.subjectSlug), items: [] }).items.push(m); });
     return `<h2><a href="/fbise/${c}">Class ${c} (${STAGE[c]})</a></h2>` + Object.keys(subs).sort().map(k =>
       `<h3><a href="${hubHref(c, k)}">Class ${c} ${esc(subs[k].name)}</a></h3>` + groupTypes(subs[k].items).map(g => `<p><b>${esc(g.label)}</b></p>${list(g.items.sort(cmp))}`).join('')).join('');
@@ -230,7 +230,7 @@ function sitemapPage(tpl, docs) {
   const main = `<div class="main-content"><div class="page-header"><div class="container"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a> <span>›</span> <span>Sitemap</span></nav><h1>StudyLeem Sitemap – All FBISE Notes, Books and Study Material</h1><p>Every free PDF on StudyLeem, by class, subject and type.</p></div></div>` +
     `<section class="section"><div class="container sp-info"><h2>Main pages</h2><p><a href="/">Home</a> · <a href="/fbise">FBISE Study Material</a> · <a href="/leemai">LeemAI AI Tutor</a> · <a href="/blog">Study Blog</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Use</a></p>${parts}</div></section></div>\n\n`;
   const h = tpl.slice(0, a) + main + tpl.slice(b);
-  return setHead(h, { title: 'Sitemap – All FBISE Notes, Books and Study Material | StudyLeem', desc: 'Browse every free FBISE note, book, exercise and study PDF on StudyLeem by class (9-12), subject and type.', kw: 'StudyLeem sitemap, FBISE notes list, FBISE books list', canonical: '/sitemap', ld: [crumbLd([['Home', '/'], ['Sitemap', '/sitemap']])] });
+  return setHead(h, { title: 'Sitemap – All FBISE Notes, Books and Study Material | StudyLeem', desc: 'Browse every free FBISE note, book, exercise and study PDF on StudyLeem by class (5-12), subject and type.', kw: 'StudyLeem sitemap, FBISE notes list, FBISE books list', canonical: '/sitemap', ld: [crumbLd([['Home', '/'], ['Sitemap', '/sitemap']])] });
 }
 
 /* ───── handler ───── */
@@ -245,9 +245,9 @@ module.exports = async (req, res) => {
     const docs = await allMaterials();
     const c = String(q.class || ''), s = String(q.subject || '').toLowerCase(), type = String(q.type || '').toLowerCase(), slug = String(q.slug || '');
     let html = null, status = 200;
-    if (kind === 'hub' && /^(9|10|11|12)$/.test(c) && s) html = hubPage(tpl, docs, c, s);
-    else if (kind === 'item' && /^(9|10|11|12)$/.test(c) && s && type && slug) html = itemPage(tpl, docs, c, s, type, slug);
-    else if (kind === 'class' && /^(9|10|11|12)$/.test(c)) html = classPage(tpl, docs, c);
+    if (kind === 'hub' && /^(5|6|7|8|9|10|11|12)$/.test(c) && s) html = hubPage(tpl, docs, c, s);
+    else if (kind === 'item' && /^(5|6|7|8|9|10|11|12)$/.test(c) && s && type && slug) html = itemPage(tpl, docs, c, s, type, slug);
+    else if (kind === 'class' && /^(5|6|7|8|9|10|11|12)$/.test(c)) html = classPage(tpl, docs, c);
     else if (kind === 'type' && /^[a-z0-9][a-z0-9-]{1,40}$/.test(type)) html = typePage(tpl, docs, type);
     else if (kind === 'sitemap') html = sitemapPage(tpl, docs);
     if (!html) {                       // unknown class/subject/item: real 404 (not a "soft 404") with noindex

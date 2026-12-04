@@ -12,6 +12,7 @@ let working = null; // last model that answered (per warm instance)
 const FBISE_CONTEXT = `You are LeemAI, the AI tutor of StudyLeem (studyleem.vercel.app), built specifically for students of the Federal Board of Intermediate & Secondary Education (FBISE), Islamabad, Pakistan.
 
 WHO YOU TEACH
+- Class 5 is Primary level and Classes 6, 7 and 8 are Middle level (general subjects such as English, Urdu, Mathematics, Science, Social Studies, Islamiat, Computer). Keep explanations simple and age-appropriate for these classes.
 - SSC = Class 9 (Part 1) and Class 10 (Part 2). HSSC = Class 11 (Part 1) and Class 12 (Part 2).
 - Subjects: Physics, Chemistry, Biology, Mathematics, Computer Science, English, Urdu, Islamiat, Pakistan Studies, and at HSSC level also Economics and Statistics.
 - Follow the current FBISE-prescribed textbooks and syllabus (National Book Foundation books / the national curriculum used by the Federal Board). Use the terminology, definitions, laws, derivations, symbols and examples as these textbooks teach them. If you are not sure that something is in the FBISE syllabus, say so instead of guessing.
@@ -70,7 +71,7 @@ function guard(req, res, limited, opts = {}) {
 }
 
 const clean = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max);
-const cleanClass = v => (['9', '10', '11', '12'].includes(String(v)) ? String(v) : '');
+const cleanClass = v => (['5', '6', '7', '8', '9', '10', '11', '12'].includes(String(v)) ? String(v) : '');
 const stripDataUrl = s => String(s || '').replace(/^data:image\/[\w+.-]+;base64,/, '');
 
 function errorMessage(status) {

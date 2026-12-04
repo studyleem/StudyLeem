@@ -41,7 +41,7 @@ module.exports = async (req, res) => {
   parts.push({ text: `STUDENT ANSWER SHEET photos follow (${imgs.length} page${imgs.length > 1 ? 's' : ''}):` });
   imgs.forEach((d, i) => { parts.push({ text: `Answer sheet page ${i + 1}:` }); parts.push({ inlineData: { mimeType: 'image/jpeg', data: d } }); });
   parts.push({ text: `Check this paper.
-Class: ${cls} (${cls === '9' || cls === '10' ? 'SSC' : 'HSSC'})
+Class: ${cls} (${({'5':'Primary','6':'Middle','7':'Middle','8':'Middle','9':'SSC','10':'SSC'})[cls] || 'HSSC'})
 Subject: ${subject}
 Total marks of the paper: ${totalMarks}
 Marking strictness: ${strict}

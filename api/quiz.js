@@ -42,7 +42,7 @@ async function generate(g, b, res) {
   const avoid = (Array.isArray(b.avoid) ? b.avoid : []).slice(0, 30).map(x => clean(x, 90)).filter(Boolean);
 
   const prompt = `Create ${count} multiple-choice questions.
-Class: ${cls} (${cls === '9' || cls === '10' ? 'SSC' : 'HSSC'})
+Class: ${cls} (${({'5':'Primary','6':'Middle','7':'Middle','8':'Middle','9':'SSC','10':'SSC'})[cls] || 'HSSC'})
 Subject: ${subject}
 Chapter / topic: ${chapter || 'whole syllabus of this class (spread across chapters)'}
 Difficulty: ${LEVELS[level]}

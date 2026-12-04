@@ -34,7 +34,7 @@ module.exports = async (req, res) => {
       const rawType = String(val(f.type) || 'notes').toLowerCase();
       const type = /^[a-z0-9][a-z0-9-]{1,40}$/.test(rawType) ? rawType : 'notes';   // notes, books or any other material type
       const cls = String(val(f.class) || '');
-      if (!['9', '10', '11', '12'].includes(cls)) continue;
+      if (!['5', '6', '7', '8', '9', '10', '11', '12'].includes(cls)) continue;
       const subject = val(f.subject), slug = val(f.subjectSlug) || toSlug(subject);
       if (!slug) continue;
       const created = val(f.createdAt); const lastmod = created ? String(created).slice(0, 10) : '';
