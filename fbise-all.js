@@ -8,20 +8,25 @@
   const LABEL = { '5': 'Class 5', '6': 'Class 6', '7': 'Class 7', '8': 'Class 8', '9': 'Class 9 \u2013 SSC Part 1', '10': 'Class 10 \u2013 SSC Part 2', '11': 'Class 11 \u2013 HSSC Part 1', '12': 'Class 12 \u2013 HSSC Part 2' };
 
   function setMeta() {
-    document.getElementById('pageTitle').textContent = `FBISE ${T} Class 5 to 12 \u2013 Free PDF | StudyLeem`;
-    document.getElementById('pageDesc').content = `Free FBISE ${T.toLowerCase()} for Class 5 to 12 Federal Board Pakistan. Browse every subject by class.`;
-    const kw = document.getElementById('pageKeywords'); if (kw) kw.content = `FBISE ${T.toLowerCase()}, Federal Board ${T.toLowerCase()} PDF, class 5 6 7 8 9 10 11 12 ${T.toLowerCase()}`;
-    document.getElementById('pageCanonical').href = `https://studyleem.vercel.app/fbise/${type}`;
-    if (window.SEO) SEO.apply({
-      title: document.getElementById('pageTitle').textContent, description: document.getElementById('pageDesc').content,
-      keywords: document.getElementById('pageKeywords').content, canonical: `/fbise/${type}`,
-      breadcrumbs: [{ name: 'Home', url: '/' }, { name: 'FBISE', url: '/fbise' }, { name: `FBISE ${T}`, url: `/fbise/${type}` }],
-      jsonld: [{ '@type': 'CollectionPage', name: `FBISE ${T} for Class 5 to 12`, url: `https://studyleem.vercel.app/fbise/${type}`, isPartOf: { '@type': 'WebSite', name: 'StudyLeem', url: 'https://studyleem.vercel.app' }, inLanguage: 'en' }]
-    });
-    document.getElementById('pageH1').textContent = `FBISE ${T} \u2013 Class 5 to 12`;
-    document.getElementById('pageSubtitle').textContent = `Every subject we have uploaded, class by class. Open "Click More" to see the full list for a class.`;
-    document.getElementById('breadClass').textContent = T;
-    drawSwitcher(typeList);
+    const $ = id => document.getElementById(id);
+    const title = `FBISE ${T} Class 5 to 12 \u2013 Free PDF | StudyLeem`;
+    const desc = `Free FBISE ${T.toLowerCase()} for Class 5 to 12 Federal Board Pakistan. Browse every subject by class.`;
+    const keys = `FBISE ${T.toLowerCase()}, Federal Board ${T.toLowerCase()} PDF, class 5 6 7 8 9 10 11 12 ${T.toLowerCase()}`;
+    try {
+      if ($('pageTitle')) $('pageTitle').textContent = title;
+      if ($('pageDesc')) $('pageDesc').content = desc;
+      if ($('pageKeywords')) $('pageKeywords').content = keys;
+      if ($('pageCanonical')) $('pageCanonical').href = `https://studyleem.vercel.app/fbise/${type}`;
+      if (window.SEO) SEO.apply({
+        title, description: desc, keywords: keys, canonical: `/fbise/${type}`,
+        breadcrumbs: [{ name: 'Home', url: '/' }, { name: 'FBISE', url: '/fbise' }, { name: `FBISE ${T}`, url: `/fbise/${type}` }],
+        jsonld: [{ '@type': 'CollectionPage', name: `FBISE ${T} for Class 5 to 12`, url: `https://studyleem.vercel.app/fbise/${type}`, isPartOf: { '@type': 'WebSite', name: 'StudyLeem', url: 'https://studyleem.vercel.app' }, inLanguage: 'en' }]
+      });
+    } catch (e) { console.warn('meta update skipped', e); }          // a meta problem must never stop the cards from loading
+    if ($('pageH1')) $('pageH1').textContent = `FBISE ${T} \u2013 Class 5 to 12`;
+    if ($('pageSubtitle')) $('pageSubtitle').textContent = `Every subject we have uploaded, class by class. Open "Click More" to see the full list for a class.`;
+    if ($('breadClass')) $('breadClass').textContent = T;
+    if ($('typeSwitcher')) drawSwitcher(typeList);
   }
   let typeList = [];
   function drawSwitcher(list) {
@@ -48,6 +53,7 @@
         });
         const subjects = Object.values(map).sort((a, b) => a.name.localeCompare(b.name));
         const shown = subjects.slice(0, 6);
+        if (!shown.length && +cls <= 8) return;          // classes 5-8: show a section only once something is uploaded
         html += `<section class="section" style="padding-block:1.4rem"><div class="container">
           <div class="sp-head"><h2>${esc(LABEL[cls])} ${T}</h2><a href="/fbise/${type}/${cls}" class="sp-more">Click More ${MORE}</a></div>
           ${shown.length
