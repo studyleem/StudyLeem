@@ -5,12 +5,18 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
 
   var CLASS = {
+    '5': { stage: 'Primary', name: 'Class 5 (Primary)' },
+    '6': { stage: 'Middle', name: 'Class 6 (Middle)' },
+    '7': { stage: 'Middle', name: 'Class 7 (Middle)' },
+    '8': { stage: 'Middle', name: 'Class 8 (Middle)' },
     '9': { stage: 'SSC Part-I', name: 'Class 9 (SSC Part-I, Matric)' },
     '10': { stage: 'SSC Part-II', name: 'Class 10 (SSC Part-II, Matric)' },
     '11': { stage: 'HSSC Part-I', name: 'Class 11 (HSSC Part-I, Intermediate)' },
     '12': { stage: 'HSSC Part-II', name: 'Class 12 (HSSC Part-II, Intermediate)' }
   };
   var SUBJECT = {
+    'science': 'Science introduces the basics of physics, chemistry and biology through everyday examples: living things, matter, energy, forces and our environment. Understanding each idea and practising the exercises works better than memorising.',
+    'social-studies': 'Social Studies covers history, geography, civics and the society and culture of Pakistan and the world. Short, clear answers with names, places and simple examples help in tests.',
     'physics': 'Physics is the study of matter, energy, motion, forces, waves and electricity. Good marks usually come from clear concepts, correct formulas and neatly presented numerical solutions with units.',
     'chemistry': 'Chemistry explains the structure of matter, chemical bonding, reactions and the periodic table. Learning definitions, balanced equations and the reasoning behind each reaction is the key to scoring well.',
     'biology': 'Biology covers living organisms: cells, body systems, genetics, ecology and the diversity of life. Precise scientific terms and neat, labelled diagrams are rewarded in exams.',

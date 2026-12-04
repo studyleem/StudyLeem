@@ -1,6 +1,6 @@
 # StudyLeem
 
-> StudyLeem (https://studyleem.vercel.app) is a free study website for students of the Federal Board of Intermediate and Secondary Education (FBISE), Pakistan. It offers free chapter-wise notes, textbooks, exercises and MCQ explanations for Class 9, 10, 11 and 12, an AI tutor called LeemAI, and a study blog. No registration is needed. StudyLeem is an independent educational site and is not affiliated with FBISE.
+> StudyLeem (https://studyleem.vercel.app) is a free study website for students of the Federal Board of Intermediate and Secondary Education (FBISE), Pakistan. It offers free chapter-wise notes, textbooks, exercises and MCQ explanations for Class 5 to 12, an AI tutor called LeemAI, and a study blog. No registration is needed. StudyLeem is an independent educational site and is not affiliated with FBISE.
 
 ## What StudyLeem offers
 - Free FBISE notes, books, exercises, review exercises, MCQs explanations and other study PDFs for Class 9 (SSC Part-I), Class 10 (SSC Part-II), Class 11 (HSSC Part-I) and Class 12 (HSSC Part-II).

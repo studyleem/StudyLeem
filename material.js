@@ -17,7 +17,7 @@
   // new order /fbise/12/english/notes/chapter-1   |   old order /fbise/notes/12/english/chapter-1
   function parsePath() {
     var p = location.pathname.split('/').filter(Boolean);
-    if (/^(9|10|11|12)$/.test(p[1] || '')) return { cls: p[1], subjectSlug: (p[2] || '').toLowerCase(), type: (p[3] || '').toLowerCase(), slug: decodeURIComponent(p[4] || '') };
+    if (/^(5|6|7|8|9|10|11|12)$/.test(p[1] || '')) return { cls: p[1], subjectSlug: (p[2] || '').toLowerCase(), type: (p[3] || '').toLowerCase(), slug: decodeURIComponent(p[4] || '') };
     return { type: (p[1] || '').toLowerCase(), cls: p[2] || '', subjectSlug: (p[3] || '').toLowerCase(), slug: decodeURIComponent(p[4] || '') };
   }
   var P = parsePath(), cur = null, rawUrl = '';

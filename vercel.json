@@ -33,15 +33,15 @@
       "destination": "/fbise.html"
     },
     {
-      "source": "/fbise/:class(9|10|11|12)",
+      "source": "/fbise/:class(5|6|7|8|9|10|11|12)",
       "destination": "/api/page?kind=class&class=:class"
     },
     {
-      "source": "/fbise/:class(9|10|11|12)/:subject",
+      "source": "/fbise/:class(5|6|7|8|9|10|11|12)/:subject",
       "destination": "/api/page?kind=hub&class=:class&subject=:subject"
     },
     {
-      "source": "/fbise/:class(9|10|11|12)/:subject/:type/:slug",
+      "source": "/fbise/:class(5|6|7|8|9|10|11|12)/:subject/:type/:slug",
       "destination": "/api/page?kind=item&class=:class&subject=:subject&type=:type&slug=:slug"
     },
     {
@@ -301,22 +301,22 @@
       "permanent": true
     },
     {
-      "source": "/fbise/:type([a-z][a-z0-9-]*)/:class(9|10|11|12)/:subject/:chapter",
+      "source": "/fbise/:type([a-z][a-z0-9-]*)/:class(5|6|7|8|9|10|11|12)/:subject/:chapter",
       "destination": "/fbise/:class/:subject/:type/:chapter",
       "permanent": true
     },
     {
-      "source": "/fbise/:type([a-z][a-z0-9-]*)/:class(9|10|11|12)/:subject",
+      "source": "/fbise/:type([a-z][a-z0-9-]*)/:class(5|6|7|8|9|10|11|12)/:subject",
       "destination": "/fbise/:class/:subject",
       "permanent": true
     },
     {
-      "source": "/fbise/:type([a-z][a-z0-9-]*)/:class(9|10|11|12)",
+      "source": "/fbise/:type([a-z][a-z0-9-]*)/:class(5|6|7|8|9|10|11|12)",
       "destination": "/fbise/:class",
       "permanent": true
     },
     {
-      "source": "/fbise/:class(9|10|11|12)/:subject/:type",
+      "source": "/fbise/:class(5|6|7|8|9|10|11|12)/:subject/:type",
       "destination": "/fbise/:class/:subject",
       "permanent": true
     }

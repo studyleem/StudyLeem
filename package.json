@@ -1,7 +1,7 @@
 {
   "name": "studyleem",
   "version": "4.0.0",
-  "description": "Free FBISE notes and books for Federal Board Pakistan - Class 9-12 (static site + Firebase backend)",
+  "description": "Free FBISE notes and books for Federal Board Pakistan - Class 5-12 (static site + Firebase backend)",
   "private": true,
   "license": "MIT"
 }

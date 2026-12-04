@@ -9,7 +9,7 @@
 * Known words are merged (Note = Notes, Main Exercise = Exercises, MCQ = MCQs Explanation ...). Type names must use English letters/numbers.
 
 ## Apps Script – PDF file names
-`Class-<9-12>-<Subject>-<chapter / item words>-<TYPE>.pdf` – the TYPE is the LAST part.
+`Class-<5-12>-<Subject>-<chapter / item words>-<TYPE>.pdf` – the TYPE is the LAST part.
 
 | Type word at the end | Example |
 |---|---|
@@ -43,3 +43,11 @@ Materials (Apps Script) and blog posts (Blog.gs) are saved straight to Firebase 
 
 Old links (`/fbise/notes/12/english`, `/fbise/notes/12/english/chapter-1`) redirect permanently (308) to the new URLs, and the pages also understand the old order if the redirect is ever missing.
 The PDF engine (`pdf-embed.js` / `StudyPDF`) was not changed. The download countdown is `DOWNLOAD_WAIT` (15 s) at the top of `material.js`.
+
+## v3 – Classes 5 to 12 and optional chapter title
+* Classes **5, 6, 7, 8** now work everywhere (admin panel, website pages, routes, sitemap, LeemAI, Apps Script).
+* The chapter title is **optional**: `Class-5-Science-Ch1.pdf`, `Class-9-Physics-Chapter-1.pdf`, `Physics Chapter 1, 9th Class.pdf` all publish as "Chapter 1".
+* Class can be written `Class-9`, `Class 9th`, `9th Class`, `Grade 9`, `کلاس 9`, anywhere in the name. `Chapter / Ch / Unit / Lesson / باب` all mean chapter.
+* No type word at the end -> published as Notes.
+* If the name has no class or no subject, the PDF's Drive **folder name** is used (e.g. `StudyLeem Uploads / Class 9 / Physics / Chapter 1.pdf`).
+* New subjects: Science, Social Studies, Geography, History, Arabic, Moral Education, Drawing, Home Economics, Nazra Quran, General Knowledge.

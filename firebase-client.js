@@ -89,7 +89,7 @@ function validate(m) {
   const e = [];
   if (!SLT.isValidType(m.type)) e.push('type (use English letters/numbers, e.g. Notes, Book, Main Exercise)');
   if (!m.title) e.push('title');
-  if (!['9', '10', '11', '12'].includes(String(m.class))) e.push('class');
+  if (!['5', '6', '7', '8', '9', '10', '11', '12'].includes(String(m.class))) e.push('class');
   if (!m.subject) e.push('subject');
   for (const k of ['coverImage', 'pdfLink']) if (m[k] && !/^https?:\/\//i.test(m[k])) e.push(k + ' (must be an http/https URL)');
   if (m.chapterNumber != null && Number.isNaN(m.chapterNumber)) e.push('chapterNumber');
@@ -186,7 +186,7 @@ const DB = {
   async getTypes() { return SLT.typesFrom(await this.getAll()); },
   async getStats() {
     const items = await this.getAll();
-    const stats = { total: items.length, books: 0, notes: 0, byClass: { '9': 0, '10': 0, '11': 0, '12': 0 }, types: SLT.typesFrom(items, { always: true }) };
+    const stats = { total: items.length, books: 0, notes: 0, byClass: { '5': 0, '6': 0, '7': 0, '8': 0, '9': 0, '10': 0, '11': 0, '12': 0 }, types: SLT.typesFrom(items, { always: true }) };
     items.forEach(m => { if (m.type === 'books') stats.books++; else if (m.type === 'notes' || !m.type) stats.notes++; if (stats.byClass[m.class] !== undefined) stats.byClass[m.class]++; });
     return stats;
   },

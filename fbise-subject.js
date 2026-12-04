@@ -24,13 +24,17 @@
   function parsePath() {
     const parts = window.location.pathname.split('/').filter(Boolean);
     // parts = ['fbise','notes','12']
-    if (/^(9|10|11|12)$/.test(parts[1] || '')) return { type: 'all', cls: parts[1] };   // /fbise/12 -> every type
+    if (/^(5|6|7|8|9|10|11|12)$/.test(parts[1] || '')) return { type: 'all', cls: parts[1] };   // /fbise/12 -> every type
     const type  = parts[1] || 'notes'; // 'notes' or 'books' or any other type
     const cls   = parts[2] || '12';
     return { type, cls };
   }
 
   const classLabels = {
+    '5':  'Class 5',
+    '6':  'Class 6',
+    '7':  'Class 7',
+    '8':  'Class 8',
     '9':  'Class 9 – SSC Part 1',
     '10': 'Class 10 – SSC Part 2',
     '11': 'Class 11 – HSSC Part 1',
@@ -42,7 +46,7 @@
     const typeLabel = label || SLT.label(type);
     const clsLabel  = classLabels[cls] || `Class ${cls}`;
     const all = type === 'all';
-    const title = all ? `FBISE Class ${cls} Notes, Books & Study Material (${({9:'SSC Part-I',10:'SSC Part-II',11:'HSSC Part-I',12:'HSSC Part-II'})[cls] || ''}) | StudyLeem` : `Class ${cls} FBISE ${typeLabel} – All Subjects, Free PDF | StudyLeem`;
+    const title = all ? `FBISE Class ${cls} Notes, Books & Study Material (${({5:'Primary',6:'Middle',7:'Middle',8:'Middle',9:'SSC Part-I',10:'SSC Part-II',11:'HSSC Part-I',12:'HSSC Part-II'})[cls] || ''}) | StudyLeem` : `Class ${cls} FBISE ${typeLabel} – All Subjects, Free PDF | StudyLeem`;
     const desc  = all ? `Free FBISE study material for ${clsLabel} (Federal Board Pakistan): notes, books and more for every subject, plus LeemAI, the AI tutor with quizzes.` : `Free FBISE ${typeLabel.toLowerCase()} for ${clsLabel} (Federal Board Pakistan): chapter-wise PDFs for every subject, plus LeemAI, the AI tutor with quizzes.`;
     const keys  = `FBISE ${typeLabel.toLowerCase()} class ${cls}, FBISE class ${cls} ${typeLabel.toLowerCase()}, Federal Board ${cls} ${typeLabel.toLowerCase()} PDF, free FBISE class ${cls} study material Pakistan`;
 

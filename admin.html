@@ -90,6 +90,7 @@
                 <label>Class *</label>
                 <select id="class" required>
                   <option value="">Select</option>
+                  <option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
                   <option value="9">9</option><option value="10">10</option>
                   <option value="11">11</option><option value="12">12</option>
                 </select>
@@ -156,7 +157,7 @@
       <div id="managePage" class="admin-page">
         <div class="manage-filters">
           <input type="text" id="searchMaterials" placeholder="Search materials..." class="search-input">
-          <select id="filterClass"><option value="">All Classes</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select>
+          <select id="filterClass"><option value="">All Classes</option><option value="5">Class 5</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select>
           <select id="filterType"><option value="">All Types</option></select>
         </div>
         <div class="table-responsive">
@@ -177,6 +178,10 @@
         </div>
         <h3 style="margin:2rem 0 1rem;">By Class</h3>
         <div class="stats-grid">
+          <div class="stat-card"><div class="stat-number" id="class5Count">—</div><div class="stat-label">Class 5</div></div>
+          <div class="stat-card"><div class="stat-number" id="class6Count">—</div><div class="stat-label">Class 6</div></div>
+          <div class="stat-card"><div class="stat-number" id="class7Count">—</div><div class="stat-label">Class 7</div></div>
+          <div class="stat-card"><div class="stat-number" id="class8Count">—</div><div class="stat-label">Class 8</div></div>
           <div class="stat-card"><div class="stat-number" id="class9Count">—</div><div class="stat-label">Class 9</div></div>
           <div class="stat-card"><div class="stat-number" id="class10Count">—</div><div class="stat-label">Class 10</div></div>
           <div class="stat-card"><div class="stat-number" id="class11Count">—</div><div class="stat-label">Class 11</div></div>
@@ -273,7 +278,7 @@
       <div class="form-group"><label>Type</label><div class="preview-pill" id="editTypeShow" style="margin-top:0">—</div></div>
       <div class="form-row">
         <div class="form-group"><label>Title *</label><input type="text" id="editTitle" required></div>
-        <div class="form-group"><label>Class *</label><select id="editClass" required><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select></div>
+        <div class="form-group"><label>Class *</label><select id="editClass" required><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select></div>
       </div>
       <div class="form-row">
         <div class="form-group"><label>Subject *</label><input type="text" id="editSubject" required></div>

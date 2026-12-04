@@ -397,6 +397,7 @@ async function loadStats() {
     document.getElementById('totalNotesStat').textContent     = s.notes;
     document.getElementById('typeStatsExtra').innerHTML = (s.types || []).filter(t => t.slug !== 'notes' && t.slug !== 'books')
       .map(t => `<div class="stat-card"><div class="stat-number">${t.count}</div><div class="stat-label">${escHtml(t.label)}</div></div>`).join('');
+    [5, 6, 7, 8].forEach(c => { const el = document.getElementById('class' + c + 'Count'); if (el) el.textContent = s.byClass[String(c)] || 0; });
     document.getElementById('class9Count').textContent        = s.byClass['9']  || 0;
     document.getElementById('class10Count').textContent       = s.byClass['10'] || 0;
     document.getElementById('class11Count').textContent       = s.byClass['11'] || 0;

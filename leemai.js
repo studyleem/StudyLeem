@@ -11,7 +11,8 @@
   /* ───────────── shared context: class + subject ───────────── */
   var SSC = ['Physics', 'Chemistry', 'Biology', 'Mathematics', 'Computer Science', 'English', 'Urdu', 'Islamiat', 'Pakistan Studies'];
   var HSSC = SSC.concat(['Economics', 'Statistics']);
-  var SUBJECTS = { '9': SSC, '10': SSC, '11': HSSC, '12': HSSC };
+  var MIDDLE = ['Science', 'Mathematics', 'English', 'Urdu', 'Islamiat', 'Social Studies', 'Computer'];
+  var SUBJECTS = { '5': MIDDLE, '6': MIDDLE, '7': MIDDLE, '8': MIDDLE, '9': SSC, '10': SSC, '11': HSSC, '12': HSSC };
   var QQ = {
     Physics: ["Define Newton's second law of motion", 'Difference between distance and displacement', "State Ohm's law and its limitations", 'What is the principle of a simple pendulum?'],
     Chemistry: ['What is chemical equilibrium?', 'Define buffer solution', 'Difference between ionic and covalent bonds', "What is Le Chatelier's principle?"],

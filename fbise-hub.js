@@ -16,7 +16,7 @@
   // new order /fbise/12/english[/notes]   |   old order /fbise/notes/12/english
   function parsePath() {
     var p = location.pathname.split('/').filter(Boolean);
-    if (/^(9|10|11|12)$/.test(p[1] || '')) return { cls: p[1], subjectSlug: (p[2] || '').toLowerCase(), type: (p[3] || '').toLowerCase() };
+    if (/^(5|6|7|8|9|10|11|12)$/.test(p[1] || '')) return { cls: p[1], subjectSlug: (p[2] || '').toLowerCase(), type: (p[3] || '').toLowerCase() };
     return { type: (p[1] || '').toLowerCase(), cls: p[2] || '', subjectSlug: (p[3] || '').toLowerCase() };
   }
   var P = parsePath(), items = [], subjectName = '', filter = P.type || 'all', query = '';
@@ -124,7 +124,7 @@
 
   async function init() {
     mobileMenu();
-    if (!/^(9|10|11|12)$/.test(P.cls) || !P.subjectSlug) { $('hubList').innerHTML = '<p class="loading">Page not found. <a href="/fbise">Browse all FBISE material</a>.</p>'; return; }
+    if (!/^(5|6|7|8|9|10|11|12)$/.test(P.cls) || !P.subjectSlug) { $('hubList').innerHTML = '<p class="loading">Page not found. <a href="/fbise">Browse all FBISE material</a>.</p>'; return; }
     $('breadClassLink').textContent = 'Class ' + P.cls; $('breadClassLink').href = '/fbise/' + P.cls;
     try {
       items = await DB.getBySubjectSlug(P.cls, P.subjectSlug);
