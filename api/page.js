@@ -101,10 +101,10 @@ function setHead(html, o) {
   const img = SITE + '/og-image.png', url = SITE + o.canonical;
   const block = [
     `<title id="pageTitle">${esc(o.title)}</title>`,
-    `<meta name="description" content="${esc(o.desc)}">`,
-    `<meta name="keywords" content="${esc(o.kw)}">`,
+    `<meta name="description" id="pageDesc" content="${esc(o.desc)}">`,
+    `<meta name="keywords" id="pageKeywords" content="${esc(o.kw)}">`,
     `<meta name="robots" content="${o.robots || 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1'}">`,
-    `<link rel="canonical" href="${esc(url)}">`,
+    `<link rel="canonical" id="pageCanonical" href="${esc(url)}">`,
     '<meta name="author" content="StudyLeem"><meta name="theme-color" content="#2563eb">',
     '<meta property="og:site_name" content="StudyLeem"><meta property="og:locale" content="en_US"><meta property="og:type" content="website">',
     `<meta property="og:title" content="${esc(o.title)}"><meta property="og:description" content="${esc(o.desc)}"><meta property="og:url" content="${esc(url)}">`,
@@ -214,6 +214,7 @@ function typePage(tpl, docs, type) {
   const rows = ['5', '6', '7', '8', '9', '10', '11', '12'].map(c => {
     const subs = {}; items.filter(m => m.class === c).forEach(m => { (subs[m.subjectSlug] = subs[m.subjectSlug] || { name: titleCase(m.subject || m.subjectSlug), n: 0 }).n++; });
     const keys = Object.keys(subs).sort();
+    if (!keys.length && +c <= 8) return '';        // classes 5-8: only shown once something is uploaded
     return `<h2><a href="/fbise/${c}">Class ${c} (${STAGE[c]})</a></h2>` + (keys.length ? `<ul class="ssr-list">${keys.map(k => `<li><a href="${hubHref(c, k)}">Class ${c} ${esc(subs[k].name)} ${esc(label)}</a> – ${subs[k].n} PDF${subs[k].n === 1 ? '' : 's'}</li>`).join('')}</ul>` : `<p>No ${esc(label.toLowerCase())} uploaded for Class ${c} yet.</p>`);
   }).join('');
   return swap(h, '<div id="classRows"><div class="container"><div class="loading">Loading...</div></div></div>', `<div id="classRows"><div class="container">${rows}</div></div>`);
