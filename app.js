@@ -151,13 +151,13 @@ function loadPopularSubjects(materials) {
   const types = SLT.typesFrom(materials).filter(t => t.slug !== 'notes' && t.slug !== 'books');
   if (extra) {
     extra.innerHTML = types.map(t => `<section class="section"><div class="container">
-      <div class="sp-head"><h2>FBISE ${escHtml(t.label)} (Class 5 to 12)</h2><a href="/fbise/${t.slug}" class="sp-more">Click More ${ic('arrow-right')}</a></div>
+      <div class="sp-head"><h2>${BOARD.short} ${escHtml(t.label)} (Class 5 to 12)</h2><a href="${BOARD.base}/${t.slug}" class="sp-more">Click More ${ic('arrow-right')}</a></div>
       <div class="sp-row" id="row-${t.slug}"><div class="loading">Loading...</div></div></div></section>`).join('');
     types.forEach(t => fill('row-' + t.slug, t.slug, t.label));
   }
   // crawlable link list of all types (explore hub)
   const hub = document.getElementById('hubTypes');
-  if (hub) hub.innerHTML += types.map(t => `<li><a href="/fbise/${t.slug}">FBISE ${escHtml(t.label)}</a></li>`).join('');
+  if (hub) hub.innerHTML += types.map(t => `<li><a href="${BOARD.base}/${t.slug}">${BOARD.short} ${escHtml(t.label)}</a></li>`).join('');
 }
 
 function updateStats(materials) {
@@ -191,7 +191,7 @@ function loadChapterLinks(materials) {
     if (m.type !== 'notes' || (m.contentType && m.contentType !== 'chapter') || !m.chapterNumber) return;
     const subj = m.subjectSlug || toSlug(m.subject || '');
     const slug = m.chapterSlug || `chapter-${m.chapterNumber}`;
-    const href = `/fbise/${m.class}/${subj}/notes/${slug}`;
+    const href = `${BOARD.base}/${m.class}/${subj}/notes/${slug}`;
     if (seen[href] || !byClass[String(m.class)]) return;
     seen[href] = 1;
     byClass[String(m.class)].push({ href, subject: m.subject || subj, n: Number(m.chapterNumber) || 0 });

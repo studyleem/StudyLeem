@@ -31,7 +31,7 @@
     $('pageH1').textContent = 'Material not found';
     $('pageSubtitle').textContent = 'This file may have been moved or removed.';
     $('matViewer').hidden = true;
-    $('matInfo').innerHTML = '<p>Go back to <a href="' + (P.cls && P.subjectSlug ? SLT.hubHref(P.cls, P.subjectSlug) : '/fbise') + '">all materials</a> or search from the <a href="/">home page</a>.</p>' + SLC.disclaimer();
+    $('matInfo').innerHTML = '<p>Go back to <a href="' + (P.cls && P.subjectSlug ? SLT.hubHref(P.cls, P.subjectSlug) : BOARD.base) + '">all materials</a> or search from the <a href="/">home page</a>.</p>' + SLC.disclaimer();
   }
 
   /* ───── chapter switcher + prev / next ───── */
@@ -52,7 +52,7 @@
     return [
       ['Can I read this ' + S + ' PDF online?', 'Yes. The PDF opens inside this page. You can zoom, jump to a page and use full screen on mobile and desktop – no app is needed.'],
       ['How do I download it?', 'Press the Download PDF button under the viewer. The download starts after a short countdown.'],
-      ['Is this for the FBISE Federal Board syllabus?', 'It is shared for Class ' + C + ' ' + S + ' students following the Federal Board (FBISE) syllabus. Always confirm the current syllabus and notifications with the board or your college.'],
+      ['Is this for the ' + BOARD.name + ' syllabus?', 'It is shared for Class ' + C + ' ' + S + ' students following the ' + BOARD.alt + ' syllabus. Always confirm the current syllabus and notifications with the board or your college.'],
       ['Can LeemAI help me with this PDF?', 'Yes. Use "Ask LeemAI" inside the viewer to summarize or explain the page you are reading, or open the AI quiz to practise this subject.'],
       ['Is it free?', 'Yes. Reading, downloading and LeemAI are free on StudyLeem.']
     ];
@@ -62,7 +62,7 @@
     var S = esc(toTitle(cur.subject)), C = esc(cur.class), typeLab = SLT.label(cur.type, cur.typeLabel), T = esc(typeLab);
     var ci = SLC.classInfo(cur.class), desc = String(cur.description || ''), parts = desc.split(' | '), en = parts[0].trim(), ur = parts.slice(1).join(' | ').trim();
     var added = fmtDate(cur.updatedAt || cur.createdAt);
-    var rows = [['Board', 'FBISE – Federal Board, Islamabad'], ['Class', ci.name], ['Subject', toTitle(cur.subject)], ['Material type', typeLab], ['Item', (cur.title && cur.title.toLowerCase().indexOf(SLT.itemLabel(cur).toLowerCase()) === 0) ? cur.title : SLT.itemLabel(cur) + (cur.title && SLT.itemLabel(cur) !== cur.title ? ' – ' + cur.title : '')], ['Format', 'PDF – read online or download'], ['Price', 'Free']];
+    var rows = [['Board', '' + BOARD.short + ' – ' + BOARD.name + ', ' + BOARD.city + ''], ['Class', ci.name], ['Subject', toTitle(cur.subject)], ['Material type', typeLab], ['Item', (cur.title && cur.title.toLowerCase().indexOf(SLT.itemLabel(cur).toLowerCase()) === 0) ? cur.title : SLT.itemLabel(cur) + (cur.title && SLT.itemLabel(cur) !== cur.title ? ' – ' + cur.title : '')], ['Format', 'PDF – read online or download'], ['Price', 'Free']];
     if (added) rows.push(['Added', added]);
     var how = SLC.howTo(cur.type).map(function (s, i) { return '<li><div><b>Step ' + (i + 1) + '</b><span>' + esc(s) + '</span></div></li>'; }).join('');
     var same = (siblings || []).filter(function (m) { return m.type === cur.type && m.id !== cur.id; }).sort(SLT.compareItems).slice(0, 24);
@@ -71,7 +71,7 @@
     var faq = faqItems(S, C, T).map(function (f) { return '<details><summary>' + f[0] + '</summary><p>' + f[1] + '</p></details>'; }).join('');
     $('matInfo').innerHTML =
       '<h2>About this PDF</h2><div class="sp-quick">' +
-        '<p><b>' + esc(cur.title) + '</b> – ' + (en ? esc(en) : 'free FBISE ' + S + ' ' + T.toLowerCase() + ' for Class ' + C + '.') + '</p>' +
+        '<p><b>' + esc(cur.title) + '</b> – ' + (en ? esc(en) : 'free ' + BOARD.short + ' ' + S + ' ' + T.toLowerCase() + ' for Class ' + C + '.') + '</p>' +
         (ur ? '<p class="mat-urdu" dir="rtl" lang="ur">' + esc(ur) + '</p>' : '') +
         '<p>' + SLC.typeAbout(cur.type, typeLab) + '</p></div>' +
       '<h2>Details</h2><dl class="mat-details">' + rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>' +
@@ -95,21 +95,21 @@
       : isEx ? (cur.review ? 'Review Exercise ' + cur.chapterNumber : 'Exercise ' + cur.chapterNumber + (cur.exerciseNumber ? '.' + cur.exerciseNumber : ''))
       : cur.chapterNumber ? 'Chapter ' + cur.chapterNumber : cur.title;
     var h1 = 'Class ' + C + ' ' + S + ' ' + part + (cur.type === 'notes' ? ' Notes PDF' : ' PDF');
-    var url = SLT.itemHref(cur), title = h1 + ' – FBISE | StudyLeem';
+    var url = SLT.itemHref(cur), title = h1 + ' – ' + BOARD.short + ' | StudyLeem';
     var en = SLC.english(cur.description);
-    var desc = (cur.title + ' – free FBISE ' + S + ' ' + noun + ' for Class ' + C + ' (Federal Board Pakistan). Read online, download the PDF and practise with a LeemAI AI quiz.').slice(0, 300);
-    var kw = 'FBISE ' + S + ' ' + noun + ' class ' + C + ', ' + cur.title + ', Federal Board ' + S + ' class ' + C + ' PDF, free ' + S + ' ' + noun + ' download, StudyLeem';
+    var desc = (cur.title + ' – free ' + BOARD.short + ' ' + S + ' ' + noun + ' for Class ' + C + ' (' + BOARD.name + ' Pakistan). Read online, download the PDF and practise with a LeemAI AI quiz.').slice(0, 300);
+    var kw = '' + BOARD.short + ' ' + S + ' ' + noun + ' class ' + C + ', ' + cur.title + ', ' + BOARD.name + ' ' + S + ' class ' + C + ' PDF, free ' + S + ' ' + noun + ' download, StudyLeem';
     var hub = SLT.hubHref(C, cur.subjectSlug || toSlug(cur.subject));
     $('pageH1').textContent = h1;
     $('pageSubtitle').textContent = cur.title + (en ? ' – ' + en.slice(0, 140) : '');
-    $('bcClass').textContent = 'Class ' + C; $('bcClass').href = '/fbise/' + C;
+    $('bcClass').textContent = 'Class ' + C; $('bcClass').href = BOARD.base + '/' + C;
     $('bcSubject').textContent = S; $('bcSubject').href = hub;
     $('bcType').textContent = typeLab; $('bcType').href = hub + '#t-' + cur.type;
     $('bcItem').textContent = cur.title;
     $('matBadges').innerHTML = '<span class="mat-pill">' + ic(SLT.icon(cur.type)) + ' ' + esc(typeLab) + '</span><span class="mat-pill">Class ' + esc(C) + '</span><span class="mat-pill">' + esc(S) + '</span><span class="mat-pill">Free PDF</span>';
     SEO.apply({
       title: title, description: desc, keywords: kw, canonical: url,
-      breadcrumbs: [{ name: 'Home', url: '/' }, { name: 'FBISE', url: '/fbise' }, { name: 'Class ' + C, url: '/fbise/' + C }, { name: S, url: hub }, { name: cur.title, url: url }],
+      breadcrumbs: [{ name: 'Home', url: '/' }, { name: BOARD.short, url: BOARD.base }, { name: 'Class ' + C, url: BOARD.base + '/' + C }, { name: S, url: hub }, { name: cur.title, url: url }],
       jsonld: [
         { '@type': 'LearningResource', name: h1, description: desc, url: BASE + url, learningResourceType: isBook ? 'Textbook' : cur.type === 'notes' ? (isEx ? 'Exercise' : 'Study notes') : typeLab, educationalLevel: 'Class ' + C, about: S, inLanguage: 'en', isAccessibleForFree: true, provider: { '@type': 'Organization', name: 'StudyLeem', url: BASE } },
         { '@type': 'FAQPage', mainEntity: faqItems(S, C, typeLab).map(function (f) { return { '@type': 'Question', name: f[0], acceptedAnswer: { '@type': 'Answer', text: f[1] } }; }) }

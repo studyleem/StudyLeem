@@ -3,7 +3,7 @@
 const PROJECT = 'studyleem0786';
 const KEY = 'AIzaSyD3v1qSVW-DIuqLhJFRESjl903VjH55umA'; // public Firebase web key (same as firebase-client.js)
 const SITE = 'https://studyleem.vercel.app';
-const FIELDS = ['type', 'typeLabel', 'class', 'subject', 'subjectSlug', 'chapterSlug', 'contentType', 'chapterNumber', 'exerciseNumber', 'review', 'createdAt'];
+const FIELDS = ['board', 'type', 'typeLabel', 'class', 'subject', 'subjectSlug', 'chapterSlug', 'contentType', 'chapterNumber', 'exerciseNumber', 'review', 'createdAt'];
 
 const toSlug = s => String(s || '').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -30,20 +30,23 @@ module.exports = async (req, res) => {
     const urls = new Map(); // loc -> {lastmod, pri, freq}
     const add = (path, lastmod, pri, freq) => { const loc = SITE + path; const o = urls.get(loc); if (!o || (lastmod && lastmod > (o.lastmod || ''))) urls.set(loc, { lastmod: lastmod || (o && o.lastmod) || '', pri, freq }); };
 
+    add('/fbise', '', '0.9', 'weekly'); add('/punjab', '', '0.9', 'weekly');
+
     for (const { id, f } of docs) {
       const rawType = String(val(f.type) || 'notes').toLowerCase();
       const type = /^[a-z0-9][a-z0-9-]{1,40}$/.test(rawType) ? rawType : 'notes';   // notes, books or any other material type
+      const B = val(f.board) === 'punjab' ? '/punjab' : '/fbise';           // documents saved before boards existed are Federal Board
       const cls = String(val(f.class) || '');
       if (!['5', '6', '7', '8', '9', '10', '11', '12'].includes(cls)) continue;
       const subject = val(f.subject), slug = val(f.subjectSlug) || toSlug(subject);
       if (!slug) continue;
       const created = val(f.createdAt); const lastmod = created ? String(created).slice(0, 10) : '';
       if (type !== 'notes' && type !== 'books') {            // pages of a custom type: /fbise/<type> and /fbise/<type>/<class>
-        add(`/fbise/${type}`, lastmod, '0.7', 'weekly');
-        add(`/fbise/${type}/${cls}`, lastmod, '0.7', 'weekly');
+        add(`${B}/${type}`, lastmod, '0.7', 'weekly');
+        add(`${B}/${type}/${cls}`, lastmod, '0.7', 'weekly');
       }
-      add(`/fbise/${cls}`, lastmod, '0.8', 'weekly');
-      add(`/fbise/${cls}/${slug}`, lastmod, '0.8', 'weekly');             // subject page: every type together
+      add(`${B}/${cls}`, lastmod, '0.8', 'weekly');
+      add(`${B}/${cls}/${slug}`, lastmod, '0.8', 'weekly');             // subject page: every type together
 
       let chSlug = val(f.chapterSlug);
       if (type === 'books' && !chSlug) chSlug = 'book-' + id;                 // old single textbooks
@@ -52,7 +55,7 @@ module.exports = async (req, res) => {
         if (n != null && val(f.contentType) === 'exercise') chSlug = val(f.review) ? `review-exercise-${n}` : `exercise-${n}${val(f.exerciseNumber) ? '-' + val(f.exerciseNumber) : ''}`;
         else if (n != null) chSlug = `chapter-${n}`;
       } else if (!chSlug) chSlug = 'item-' + id;
-      if (chSlug) add(`/fbise/${cls}/${slug}/${type}/${chSlug}`, lastmod, '0.7', 'monthly');
+      if (chSlug) add(`${B}/${cls}/${slug}/${type}/${chSlug}`, lastmod, '0.7', 'monthly');
     }
 
     const body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +

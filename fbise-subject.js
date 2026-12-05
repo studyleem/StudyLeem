@@ -30,42 +30,33 @@
     return { type, cls };
   }
 
-  const classLabels = {
-    '5':  'Class 5',
-    '6':  'Class 6',
-    '7':  'Class 7',
-    '8':  'Class 8',
-    '9':  'Class 9 – SSC Part 1',
-    '10': 'Class 10 – SSC Part 2',
-    '11': 'Class 11 – HSSC Part 1',
-    '12': 'Class 12 – HSSC Part 2'
-  };
+  const classLabels = new Proxy({}, { get: (_, c) => BOARD.classLabel(c) });
 
   let typeList = [];
   function setMeta(type, cls, label) {
     const typeLabel = label || SLT.label(type);
     const clsLabel  = classLabels[cls] || `Class ${cls}`;
     const all = type === 'all';
-    const title = all ? `FBISE Class ${cls} Notes, Books & Study Material (${({5:'Primary',6:'Middle',7:'Middle',8:'Middle',9:'SSC Part-I',10:'SSC Part-II',11:'HSSC Part-I',12:'HSSC Part-II'})[cls] || ''}) | StudyLeem` : `Class ${cls} FBISE ${typeLabel} – All Subjects, Free PDF | StudyLeem`;
-    const desc  = all ? `Free FBISE study material for ${clsLabel} (Federal Board Pakistan): notes, books and more for every subject, plus LeemAI, the AI tutor with quizzes.` : `Free FBISE ${typeLabel.toLowerCase()} for ${clsLabel} (Federal Board Pakistan): chapter-wise PDFs for every subject, plus LeemAI, the AI tutor with quizzes.`;
-    const keys  = `FBISE ${typeLabel.toLowerCase()} class ${cls}, FBISE class ${cls} ${typeLabel.toLowerCase()}, Federal Board ${cls} ${typeLabel.toLowerCase()} PDF, free FBISE class ${cls} study material Pakistan`;
+    const title = all ? `${BOARD.short} Class ${cls} Notes, Books & Study Material (${BOARD.stageOf(cls)}) | StudyLeem` : `Class ${cls} ${BOARD.short} ${typeLabel} – All Subjects, Free PDF | StudyLeem`;
+    const desc  = all ? `Free ${BOARD.short} study material for ${clsLabel} (${BOARD.name} Pakistan): notes, books and more for every subject, plus LeemAI, the AI tutor with quizzes.` : `Free ${BOARD.short} ${typeLabel.toLowerCase()} for ${clsLabel} (${BOARD.name} Pakistan): chapter-wise PDFs for every subject, plus LeemAI, the AI tutor with quizzes.`;
+    const keys  = `${BOARD.short} ${typeLabel.toLowerCase()} class ${cls}, ${BOARD.short} class ${cls} ${typeLabel.toLowerCase()}, ${BOARD.name} ${cls} ${typeLabel.toLowerCase()} PDF, free ${BOARD.short} class ${cls} study material Pakistan`;
 
     document.getElementById('pageTitle').textContent      = title;
     document.getElementById('pageDesc').content           = desc;
     document.getElementById('pageKeywords').content       = keys;
-    document.getElementById('pageCanonical').href         = `https://studyleem.vercel.app/fbise/${all ? '' : type + '/'}${cls}`;
+    document.getElementById('pageCanonical').href         = `https://studyleem.vercel.app${BOARD.base}/${all ? '' : type + '/'}${cls}`;
     if (window.SEO) SEO.apply({
-      title, description: desc, keywords: keys, canonical: `/fbise/${cls}`,
-      breadcrumbs: [{ name: 'Home', url: '/' }, { name: 'FBISE', url: '/fbise' }, ...(all ? [] : [{ name: `FBISE ${typeLabel}`, url: `/fbise/${type}` }]), { name: clsLabel, url: all ? `/fbise/${cls}` : `/fbise/${type}/${cls}` }],
-      jsonld: [{ '@type': 'CollectionPage', name: `FBISE ${typeLabel} – ${clsLabel}`, description: desc, url: `https://studyleem.vercel.app/fbise/${all ? '' : type + '/'}${cls}`, educationalLevel: clsLabel, inLanguage: 'en', isAccessibleForFree: true }]
+      title, description: desc, keywords: keys, canonical: `${BOARD.base}/${cls}`,
+      breadcrumbs: [{ name: 'Home', url: '/' }, { name: '' + BOARD.short + '', url: '${BOARD.base}' }, ...(all ? [] : [{ name: `${BOARD.short} ${typeLabel}`, url: `${BOARD.base}/${type}` }]), { name: clsLabel, url: all ? `${BOARD.base}/${cls}` : `${BOARD.base}/${type}/${cls}` }],
+      jsonld: [{ '@type': 'CollectionPage', name: `${BOARD.short} ${typeLabel} – ${clsLabel}`, description: desc, url: `https://studyleem.vercel.app${BOARD.base}/${all ? '' : type + '/'}${cls}`, educationalLevel: clsLabel, inLanguage: 'en', isAccessibleForFree: true }]
     });
-    document.getElementById('pageH1').textContent         = all ? `${clsLabel} – All Subjects` : `FBISE ${typeLabel} – ${clsLabel}`;
+    document.getElementById('pageH1').textContent         = all ? `${clsLabel} – All Subjects` : `${BOARD.short} ${typeLabel} – ${clsLabel}`;
     document.getElementById('pageSubtitle').textContent   = all ? 'Choose a subject to see every note, book and other PDF' : `Select a subject to browse ${type === 'books' ? 'textbooks' : type === 'notes' ? 'chapter-wise notes' : typeLabel.toLowerCase()}`;
     document.getElementById('breadClass').textContent     = clsLabel;
 
     // Type switcher
     const sw = document.getElementById('typeSwitcher');
-    sw.innerHTML = `<a href="/fbise/${cls}" class="type-switch-btn ${all ? 'active' : ''}">All</a>` + typeList.map(t => `<a href="/fbise/${t.slug}/${cls}" class="type-switch-btn ${t.slug === type ? 'active' : ''}">${ic(SLT.icon(t.slug))} ${escHtml(t.label)}</a>`).join('');
+    sw.innerHTML = `<a href="${BOARD.base}/${cls}" class="type-switch-btn ${all ? 'active' : ''}">All</a>` + typeList.map(t => `<a href="${BOARD.base}/${t.slug}/${cls}" class="type-switch-btn ${t.slug === type ? 'active' : ''}">${ic(SLT.icon(t.slug))} ${escHtml(t.label)}</a>`).join('');
 
     document.getElementById('subjectsHeading').textContent = `${typeLabel} – ${clsLabel}`;
   }
@@ -99,7 +90,7 @@
 
       const subjects = Object.values(subjMap).sort((a, b) => a.name.localeCompare(b.name));
 
-      grid.innerHTML = subjects.map(s => spCard(SLT.hubHref(cls, s.slug), cls, s.name, type === 'all' ? 'FBISE Study Material' : SLT.tag(type, lbl), s.cover)).join('');
+      grid.innerHTML = subjects.map(s => spCard(SLT.hubHref(cls, s.slug), cls, s.name, type === 'all' ? '' + BOARD.short + ' Study Material' : SLT.tag(type, lbl), s.cover)).join('');
 
     } catch (err) {
       console.error(err);

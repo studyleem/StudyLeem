@@ -52,6 +52,21 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    /* ───────── site settings (social links shown in the footer) ─────────
+       Everyone can read (the public website shows the icons). Only the admin can change the document "social". */
+    match /siteSettings/{settingId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && settingId == 'social'
+                    && request.resource.data.keys().hasOnly(['facebook', 'instagram', 'youtube', 'tiktok', 'x', 'whatsapp', 'updatedAt'])
+                    && isText(request.resource.data.get('facebook', ''), 300)
+                    && isText(request.resource.data.get('instagram', ''), 300)
+                    && isText(request.resource.data.get('youtube', ''), 300)
+                    && isText(request.resource.data.get('tiktok', ''), 300)
+                    && isText(request.resource.data.get('x', ''), 300)
+                    && isText(request.resource.data.get('whatsapp', ''), 300);
+      allow delete: if isAdmin();
+    }
+
     /* ───────── everything else is locked ───────── */
     match /{document=**} {
       allow read, write: if false;

@@ -36,7 +36,7 @@ module.exports = async (req, res) => {
   parts.push({ text: `Document: ${title || 'PDF'}${page ? ' — page ' + page : ''}\n${pageText ? 'Extracted text of the page:\n' + pageText + '\n\n' : ''}Student request: ${task}` });
 
   try {
-    const out = await callGemini({ key: g.key, system: SYSTEM, contents: [{ role: 'user', parts }], maxTokens: 2048, temperature: 0.3 });
+    const out = await callGemini({ key: g.key, board: g.board, system: SYSTEM, contents: [{ role: 'user', parts }], maxTokens: 2048, temperature: 0.3 });
     if (!out.ok) return res.status(502).json({ detail: out.detail });
     return res.status(200).json({ answer: out.text || 'I could not produce an answer for this page. Please try again.' });
   } catch (e) {

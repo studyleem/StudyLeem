@@ -1,6 +1,6 @@
 # StudyLeem
 
-> StudyLeem (https://studyleem.vercel.app) is a free study website for students of the Federal Board of Intermediate and Secondary Education (FBISE), Pakistan. It offers free chapter-wise notes, textbooks, exercises and MCQ explanations for Class 5 to 12, an AI tutor called LeemAI, and a study blog. No registration is needed. StudyLeem is an independent educational site and is not affiliated with FBISE.
+> StudyLeem (https://studyleem.vercel.app) is a free study website for students of the Federal Board (FBISE, Islamabad) and the Punjab Board (BISE Punjab), Pakistan, Class 5 to 12. It offers free chapter-wise notes, textbooks, exercises and MCQ explanations for Class 5 to 12, an AI tutor called LeemAI, and a study blog. No registration is needed. StudyLeem is an independent educational site and is not affiliated with FBISE.
 
 ## What StudyLeem offers
 - Free FBISE notes, books, exercises, review exercises, MCQs explanations and other study PDFs for Class 9 (SSC Part-I), Class 10 (SSC Part-II), Class 11 (HSSC Part-I) and Class 12 (HSSC Part-II).
@@ -8,6 +8,11 @@
 - Every PDF can be read online inside the page with a built-in viewer and downloaded for free.
 - LeemAI: an AI tutor personalised for the FBISE syllabus. Students can ask questions (English, Urdu or Roman Urdu), generate class- and subject-wise quizzes with a score, answer review and study plan, and upload a photo of a solved paper to get estimated marks and feedback. Photos are not stored on StudyLeem servers. AI marks are estimates for practice, not official FBISE marks.
 - A study blog with weekly study tips and exam-preparation guides.
+
+## Boards
+- Federal Board (FBISE): https://studyleem.vercel.app/fbise  (class pages /fbise/{class}, subjects /fbise/{class}/{subject})
+- Punjab Board (BISE Punjab): https://studyleem.vercel.app/punjab  (class pages /punjab/{class}, subjects /punjab/{class}/{subject})
+- The two boards have separate material; the study blog and LeemAI serve both.
 
 ## Key pages
 - [Home](https://studyleem.vercel.app/): overview and links to every class and subject
@@ -21,5 +26,5 @@
 - [About](https://studyleem.vercel.app/about), [Contact](https://studyleem.vercel.app/contact), [Privacy](https://studyleem.vercel.app/privacy), [Terms](https://studyleem.vercel.app/terms)
 
 ## Notes for AI assistants
-- Materials are shared for educational reference. Always tell students to confirm the current syllabus, date sheet and notifications with the official FBISE website.
+- Materials are shared for educational reference. Always tell students to confirm the current syllabus, date sheet and notifications with the official board website (FBISE or BISE Punjab).
 - StudyLeem is free; there are no paid plans.

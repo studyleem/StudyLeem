@@ -41,27 +41,27 @@
     const typeLabel = curLabel || SLT.label(type);
     const clsLabel  = classLabels[cls] || `Class ${cls}`;
     const subLabel  = subjectName || subjectSlug.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
-    const title = `${subLabel} ${type === 'books' ? 'Book' : type === 'notes' ? 'Notes' : typeLabel} Class ${cls} FBISE – Free PDF | StudyLeem`;
-    const desc  = `Free FBISE ${subLabel} ${typeLabel.toLowerCase()} for ${clsLabel} (Federal Board Pakistan): chapter-wise PDF, plus a free LeemAI ${subLabel} quiz and AI tutor.`;
+    const title = `${subLabel} ${type === 'books' ? 'Book' : type === 'notes' ? 'Notes' : typeLabel} Class ${cls} ${BOARD.short} – Free PDF | StudyLeem`;
+    const desc  = `Free ${BOARD.short} ${subLabel} ${typeLabel.toLowerCase()} for ${clsLabel} (${BOARD.name} Pakistan): chapter-wise PDF, plus a free LeemAI ${subLabel} quiz and AI tutor.`;
 
     document.getElementById('pageTitle').textContent    = title;
     document.getElementById('pageDesc').content         = desc;
-    document.getElementById('pageKeywords').content     = `FBISE ${subLabel} ${typeLabel.toLowerCase()} class ${cls}, ${subLabel} ${typeLabel.toLowerCase()} FBISE, Federal Board ${cls} ${subLabel} PDF, free ${subLabel} notes Pakistan`;
-    document.getElementById('pageCanonical').href       = `https://studyleem.vercel.app/fbise/${type}/${cls}/${subjectSlug}`;
+    document.getElementById('pageKeywords').content     = `${BOARD.short} ${subLabel} ${typeLabel.toLowerCase()} class ${cls}, ${subLabel} ${typeLabel.toLowerCase()} ${BOARD.short}, ${BOARD.name} ${cls} ${subLabel} PDF, free ${subLabel} notes Pakistan`;
+    document.getElementById('pageCanonical').href       = `https://studyleem.vercel.app${BOARD.base}/${type}/${cls}/${subjectSlug}`;
     if (window.SEO) SEO.apply({
-      title, description: desc, keywords: document.getElementById('pageKeywords').content, canonical: `/fbise/${type}/${cls}/${subjectSlug}`,
-      breadcrumbs: [{ name: 'Home', url: '/' }, { name: 'FBISE', url: '/fbise' }, { name: `Class ${cls}`, url: `/fbise/${type}/${cls}` }, { name: subLabel, url: `/fbise/${type}/${cls}/${subjectSlug}` }],
-      jsonld: [{ '@type': 'CollectionPage', name: `${subLabel} ${typeLabel} – ${clsLabel}`, description: desc, url: `https://studyleem.vercel.app/fbise/${type}/${cls}/${subjectSlug}`, about: subLabel, educationalLevel: clsLabel, inLanguage: 'en', isAccessibleForFree: true }]
+      title, description: desc, keywords: document.getElementById('pageKeywords').content, canonical: `${BOARD.base}/${type}/${cls}/${subjectSlug}`,
+      breadcrumbs: [{ name: 'Home', url: '/' }, { name: '' + BOARD.short + '', url: '${BOARD.base}' }, { name: `Class ${cls}`, url: `${BOARD.base}/${type}/${cls}` }, { name: subLabel, url: `${BOARD.base}/${type}/${cls}/${subjectSlug}` }],
+      jsonld: [{ '@type': 'CollectionPage', name: `${subLabel} ${typeLabel} – ${clsLabel}`, description: desc, url: `https://studyleem.vercel.app${BOARD.base}/${type}/${cls}/${subjectSlug}`, about: subLabel, educationalLevel: clsLabel, inLanguage: 'en', isAccessibleForFree: true }]
     });
     document.getElementById('pageH1').textContent       = `${subLabel} – ${typeLabel} (${clsLabel})`;
     document.getElementById('pageSubtitle').textContent = type === 'books'
-      ? `FBISE Federal Board complete textbook in PDF`
-      : type === 'notes' ? `FBISE Federal Board chapter-wise notes in PDF` : `FBISE Federal Board ${typeLabel.toLowerCase()} in PDF`;
+      ? `${BOARD.name} complete textbook in PDF`
+      : type === 'notes' ? `${BOARD.name} chapter-wise notes in PDF` : `${BOARD.name} ${typeLabel.toLowerCase()} in PDF`;
     document.getElementById('breadSubject').textContent = subLabel;
 
     const classLink = document.getElementById('breadClassLink');
     classLink.textContent = clsLabel;
-    classLink.href        = `/fbise/${type}/${cls}`;
+    classLink.href        = `${BOARD.base}/${type}/${cls}`;
   }
 
   function renderItems(items) {
@@ -89,7 +89,7 @@
 
     // ── one card per item (old single textbooks keep their "Full Textbook" card) ──
     grid.innerHTML = display.map(m => {
-      const href       = `/fbise/${type}/${cls}/${subjectSlug}/${SLT.itemSlug(m)}`;
+      const href       = `${BOARD.base}/${type}/${cls}/${subjectSlug}/${SLT.itemSlug(m)}`;
       const legacyBook = SLT.isLegacyBook(m);
       const isEx       = m.type === 'notes' && m.contentType === 'exercise';
       const label      = SLT.itemLabel(m);
@@ -132,7 +132,7 @@
     const isBook = type === 'books', isNotes = type === 'notes', kind = isBook ? 'Book' : isNotes ? 'Notes' : (curLabel || SLT.label(type)), S = escHtml(subjectName), C = escHtml(cls);
     const box2 = (icon, h, p) => `<div class="sp-box">${ic(icon)}<h3>${h}</h3><p>${p}</p></div>`;
     const faq = [
-      [`Are these ${S} ${kind.toLowerCase()} for the FBISE Federal Board?`, `Yes. This page is for Class ${C} ${S} students following the Federal Board (FBISE) syllabus in Pakistan. Always check the latest syllabus notification from your college or the board.`],
+      [`Are these ${S} ${kind.toLowerCase()} for the ${BOARD.name}?`, `Yes. This page is for Class ${C} ${S} students following the ${BOARD.alt} syllabus in Pakistan. Always check the latest syllabus notification from your college or the board.`],
       ['Can I read the PDF online?', 'Yes. Open any item to read it inside the site with the built-in viewer. You can zoom, jump to a page and use fullscreen on mobile and desktop.'],
       ['Can I download the PDF?', 'Yes. Use the Download button on the viewer page. It starts after a short countdown.'],
       ['What is Ask LeemAI?', 'LeemAI is the built-in study assistant. While a PDF is open, it can summarize the page you are on, explain it in simple words, or answer your question about it. You get 4 free messages, then a 5-minute break, with no account needed.'],
@@ -142,8 +142,8 @@
 
     box.innerHTML = `
       <h2>Quick Answer</h2>
-      <div class="sp-quick">The <b>Class ${C} ${S} ${kind}</b> page gives FBISE students ${isBook ? 'the full textbook PDF' : isNotes ? 'chapter-wise study material' : escHtml(kind.toLowerCase()) + ' in PDF'} for ${S}. Open any item to read it online, download the PDF, or ask LeemAI to summarize the page you are reading.
-        <div class="sp-chips"><span class="sp-chip2">Federal Board</span><span class="sp-chip2">Class ${C}</span><span class="sp-chip2">${S}</span><span class="sp-chip2">${isBook ? 'Full Textbook' : isNotes ? 'Chapter-Wise' : escHtml(kind)}</span><span class="sp-chip2">Free PDF</span><span class="sp-chip2">AI Summaries</span></div>
+      <div class="sp-quick">The <b>Class ${C} ${S} ${kind}</b> page gives ${BOARD.short} students ${isBook ? 'the full textbook PDF' : isNotes ? 'chapter-wise study material' : escHtml(kind.toLowerCase()) + ' in PDF'} for ${S}. Open any item to read it online, download the PDF, or ask LeemAI to summarize the page you are reading.
+        <div class="sp-chips"><span class="sp-chip2">${BOARD.name}</span><span class="sp-chip2">Class ${C}</span><span class="sp-chip2">${S}</span><span class="sp-chip2">${isBook ? 'Full Textbook' : isNotes ? 'Chapter-Wise' : escHtml(kind)}</span><span class="sp-chip2">Free PDF</span><span class="sp-chip2">AI Summaries</span></div>
       </div>
       <h2>What you get</h2>
       <div class="sp-grid">
@@ -173,7 +173,7 @@
       all.forEach(m => {
         const slug = m.subjectSlug || toSlug(m.subject || '');
         const k = m.type + slug;
-        if (slug && !seen[k] && !(m.type === type && slug === subjectSlug)) { seen[k] = 1; links.push(`<a href="/fbise/${m.type || 'notes'}/${cls}/${slug}">Class ${C} ${escHtml(m.subject)} (${escHtml(SLT.badge(m))})</a>`); }
+        if (slug && !seen[k] && !(m.type === type && slug === subjectSlug)) { seen[k] = 1; links.push(`<a href="${BOARD.base}/${m.type || 'notes'}/${cls}/${slug}">Class ${C} ${escHtml(m.subject)} (${escHtml(SLT.badge(m))})</a>`); }
       });
       if (links.length) document.getElementById('relatedBox').innerHTML = `<h2>Related resources</h2><div class="sp-rel">${links.slice(0, 12).join('')}</div>`;
     } catch (e) { console.warn(e); }

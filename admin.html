@@ -27,6 +27,8 @@
 .url-preview-link{font-size:.78rem;color:#6b7280;margin-top:.35rem;word-break:break-all;}
 .url-preview-link a{color:#2563eb;text-decoration:underline;}
 </style>
+<link rel="stylesheet" href="/board.css">
+<script src="/boards.js"></script>
 </head>
 <body class="admin-body">
 
@@ -57,6 +59,7 @@
       <a href="#" class="admin-nav-link" data-page="stats"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#chart"/></svg> Stats</a>
       <a href="#" class="admin-nav-link" data-page="messages"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#mail"/></svg> Messages</a>
       <a href="#" class="admin-nav-link" data-page="blog"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#notes"/></svg> Blog</a>
+      <a href="#" class="admin-nav-link" data-page="social"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#info"/></svg> Social Links</a>
       <a href="#" id="logoutBtn" class="admin-nav-link logout"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#log-out"/></svg> Logout</a>
     </nav>
   </aside>
@@ -74,6 +77,10 @@
         <div class="upload-card">
 
           <form id="uploadForm">
+            <div class="form-group" style="margin-bottom:1.2rem;">
+              <label>Board * <small style="color:#6b7280;">(whose syllabus is this PDF for? it only appears on that board's pages)</small></label>
+              <select id="board" required><option value="federal">Federal Board (FBISE)</option><option value="punjab">Punjab Board (BISE Punjab)</option></select>
+            </div>
             <div class="form-group" style="margin-bottom:1.2rem;">
               <label>Which material are you uploading? * <small style="color:#6b7280;">(write it: Notes, Book, Main Exercise, Review Exercise, MCQs Explanation, Past Paper … or any new type)</small></label>
               <input type="text" id="materialTypeText" list="typeSuggestions" required maxlength="50" autocomplete="off" placeholder="e.g. Notes  /  Book  /  Main Exercise  /  Review Exercise  /  MCQs Explanation">
@@ -157,13 +164,14 @@
       <div id="managePage" class="admin-page">
         <div class="manage-filters">
           <input type="text" id="searchMaterials" placeholder="Search materials..." class="search-input">
+          <select id="filterBoard"><option value="">All Boards</option><option value="federal">Federal Board</option><option value="punjab">Punjab Board</option></select>
           <select id="filterClass"><option value="">All Classes</option><option value="5">Class 5</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select>
           <select id="filterType"><option value="">All Types</option></select>
         </div>
         <div class="table-responsive">
           <table class="admin-table">
-            <thead><tr><th>Cover</th><th>Title</th><th>Type</th><th>Class</th><th>Subject</th><th>Ch/Ex</th><th>URL</th><th>Actions</th></tr></thead>
-            <tbody id="materialsTableBody"><tr><td colspan="8" class="loading">Loading...</td></tr></tbody>
+            <thead><tr><th>Cover</th><th>Board</th><th>Title</th><th>Type</th><th>Class</th><th>Subject</th><th>Ch/Ex</th><th>URL</th><th>Actions</th></tr></thead>
+            <tbody id="materialsTableBody"><tr><td colspan="9" class="loading">Loading...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -176,7 +184,12 @@
           <div class="stat-card"><div class="stat-number" id="totalNotesStat">—</div><div class="stat-label">Notes</div></div>
           <span id="typeStatsExtra" style="display:contents"></span>
         </div>
-        <h3 style="margin:2rem 0 1rem;">By Class</h3>
+        <h3 style="margin:2rem 0 1rem;">By Board</h3>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-number" id="boardFederalCount">—</div><div class="stat-label">Federal Board (FBISE)</div></div>
+          <div class="stat-card"><div class="stat-number" id="boardPunjabCount">—</div><div class="stat-label">Punjab Board</div></div>
+        </div>
+        <h3 style="margin:2rem 0 1rem;">By Class (both boards)</h3>
         <div class="stats-grid">
           <div class="stat-card"><div class="stat-number" id="class5Count">—</div><div class="stat-label">Class 5</div></div>
           <div class="stat-card"><div class="stat-number" id="class6Count">—</div><div class="stat-label">Class 6</div></div>
@@ -196,6 +209,23 @@
             <button type="button" id="importBtn" class="btn btn-primary">Import from old Firebase</button>
           </div>
           <div id="importStatus" class="tool-status"></div>
+        </div>
+      </div>
+
+      <!-- ── Social links ── -->
+      <div id="socialPage" class="admin-page">
+        <div class="upload-card">
+          <p style="margin:0 0 1rem;color:#475569;line-height:1.6;">Paste the full link (starting with <code>https://</code>) of each StudyLeem page or profile. They appear as icons in the website footer on every page, and are added to the site's structured data (<code>sameAs</code>) so Google can connect your profiles to the website. Leave a box empty to hide that icon.</p>
+          <form id="socialForm">
+            <div class="form-group" style="margin-bottom:1rem;"><label>Facebook page / profile</label><input type="url" id="soc_facebook" placeholder="https://www.facebook.com/yourpage"></div>
+            <div class="form-group" style="margin-bottom:1rem;"><label>Instagram profile</label><input type="url" id="soc_instagram" placeholder="https://www.instagram.com/yourprofile"></div>
+            <div class="form-group" style="margin-bottom:1rem;"><label>YouTube channel</label><input type="url" id="soc_youtube" placeholder="https://www.youtube.com/@yourchannel"></div>
+            <div class="form-group" style="margin-bottom:1rem;"><label>TikTok <small style="color:#6b7280;">(optional)</small></label><input type="url" id="soc_tiktok" placeholder="https://www.tiktok.com/@yourprofile"></div>
+            <div class="form-group" style="margin-bottom:1rem;"><label>X / Twitter <small style="color:#6b7280;">(optional)</small></label><input type="url" id="soc_x" placeholder="https://x.com/yourprofile"></div>
+            <div class="form-group" style="margin-bottom:1rem;"><label>WhatsApp channel <small style="color:#6b7280;">(optional)</small></label><input type="url" id="soc_whatsapp" placeholder="https://whatsapp.com/channel/..."></div>
+            <button type="submit" class="btn btn-primary" id="socialSaveBtn">Save social links</button>
+            <div id="socialStatus" class="status-message" style="margin-top:1rem;"></div>
+          </form>
         </div>
       </div>
 
@@ -276,6 +306,7 @@
       <input type="hidden" id="editId">
       <input type="hidden" id="editType">
       <div class="form-group"><label>Type</label><div class="preview-pill" id="editTypeShow" style="margin-top:0">—</div></div>
+      <div class="form-group"><label>Board *</label><select id="editBoard" required><option value="federal">Federal Board (FBISE)</option><option value="punjab">Punjab Board (BISE Punjab)</option></select></div>
       <div class="form-row">
         <div class="form-group"><label>Title *</label><input type="text" id="editTitle" required></div>
         <div class="form-group"><label>Class *</label><select id="editClass" required><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select></div>

@@ -67,7 +67,8 @@ function guard(req, res, limited, opts = {}) {
   if (!key) { res.status(500).json({ detail: 'LeemAI is not configured yet (missing GEMINI_API_KEY).' }); return null; }
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
   if (limited(ip)) { res.status(429).json({ detail: opts.busyMsg || 'Too many requests. Please wait a minute and try again.' }); return null; }
-  return { key, body: bodyOf(req) };
+  const body = bodyOf(req);
+  return { board: String(body.board || '').toLowerCase() === 'punjab' ? 'punjab' : 'federal', key, body };
 }
 
 const clean = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max);
@@ -83,7 +84,12 @@ function errorMessage(status) {
 
 /* ───────── Gemini call with automatic model fallback ───────── */
 // contents: [{role:'user'|'model', parts:[{text}|{inlineData}]}]
-async function callGemini({ key, system, contents, json = false, maxTokens = 2048, temperature = 0.4 }) {
+/* Boards: the base prompt is written for the Federal Board; for another board a short note is added so answers follow that board's books and exam style. */
+const BOARD_NOTES = {
+  punjab: `\n\nBOARD OVERRIDE: THIS STUDENT FOLLOWS THE PUNJAB BOARD (the Boards of Intermediate and Secondary Education in Punjab, e.g. BISE Lahore, Rawalpindi, Gujranwala, Faisalabad, Multan), NOT the Federal Board. Wherever the text above says FBISE or Federal Board, use the Punjab Board instead: follow the Punjab Textbook Board (PCTB) books and the Punjab syllabus, and the Punjab paper pattern (objective part with MCQs, short questions and long questions; SSC = Matric, Class 9 and 10; HSSC = Intermediate FA/FSc, Class 11 and 12 - first year and second year). Grade bands are those of the Punjab boards (A+ 80%+, A 70-79%, B 60-69%, C 50-59%, D 40-49%, E 33-39%). If a detail differs between boards and you are unsure, say so rather than guess.`
+};
+async function callGemini({ key, system, contents, json = false, maxTokens = 2048, temperature = 0.4, board }) {
+  if (board && BOARD_NOTES[board]) system = String(system || '') + BOARD_NOTES[board];
   const order = working ? [working, ...MODELS.filter(m => m !== working)] : MODELS;
   let r, data, last = 0;
   for (const model of order) {

@@ -50,7 +50,7 @@ Language of explanations: ${LANGS[lang]}
 Variation code: ${Math.random().toString(36).slice(2, 8)}
 ${avoid.length ? 'Do NOT repeat these earlier questions:\n- ' + avoid.join('\n- ') : ''}`;
 
-  const out = await callGemini({ key: g.key, system: GEN_SYSTEM, contents: [{ role: 'user', parts: [{ text: prompt }] }], json: true, maxTokens: 8192, temperature: 0.8 });
+  const out = await callGemini({ key: g.key, board: g.board, system: GEN_SYSTEM, contents: [{ role: 'user', parts: [{ text: prompt }] }], json: true, maxTokens: 8192, temperature: 0.8 });
   if (!out.ok) return res.status(502).json({ detail: out.detail });
   const data = parseJson(out.text);
   const raw = data && Array.isArray(data.questions) ? data.questions : [];
@@ -90,7 +90,7 @@ async function review(g, b, res) {
   const lines = results.map((r, i) => `${i + 1}. [${r.topic}] ${r.q} -> ${r.correct ? 'CORRECT' : (r.skipped ? 'SKIPPED' : 'WRONG (chose: ' + r.chosen + '; right: ' + r.right + ')')}`).join('\n');
   const prompt = `Class ${cls || '?'} ${subject}${b.chapter ? ' – ' + clean(b.chapter, 120) : ''}\nScore: ${score}/${total} (${pct}%), approx. FBISE grade ${fbiseGrade(pct)}\nTime taken: ${parseInt(b.seconds, 10) || 0} seconds\nWrite the feedback in: ${LANGS[lang]}\n\nQuestions:\n${lines}`;
 
-  const out = await callGemini({ key: g.key, system: REVIEW_SYSTEM, contents: [{ role: 'user', parts: [{ text: prompt }] }], json: true, maxTokens: 3000, temperature: 0.5 });
+  const out = await callGemini({ key: g.key, board: g.board, system: REVIEW_SYSTEM, contents: [{ role: 'user', parts: [{ text: prompt }] }], json: true, maxTokens: 3000, temperature: 0.5 });
   if (!out.ok) return res.status(502).json({ detail: out.detail });
   const d = parseJson(out.text);
   if (!d) return res.status(502).json({ detail: 'Could not prepare the review. Please try again.' });

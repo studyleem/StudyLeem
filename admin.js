@@ -45,7 +45,7 @@ function showDashboard() {
 
 // ── Navigation ────────────────────────────────────
 function setupNavigation() {
-  const titles = { upload:'Upload Material', manage:'Manage Materials', stats:'Statistics', messages:'Contact Messages', blog:'Blog Posts' };
+  const titles = { upload:'Upload Material', manage:'Manage Materials', stats:'Statistics', messages:'Contact Messages', blog:'Blog Posts', social:'Social Links' };
   document.querySelectorAll('.admin-nav-link[data-page]').forEach(link => {
     link.onclick = e => {
       e.preventDefault();
@@ -60,6 +60,7 @@ function setupNavigation() {
       if (page === 'stats')    loadStats();
       if (page === 'messages') loadMessages();
       if (page === 'blog')     loadBlog();
+      if (page === 'social')   loadSocial();
     };
   });
   document.getElementById('logoutBtn').onclick = async e => {
@@ -78,6 +79,9 @@ function setupMobileSidebar() {
 
 // ── Forms ─────────────────────────────────────────
 function setupForms() {
+  const bsel = document.getElementById('board');
+  bsel.value = (window.BOARD && BOARD.key) || 'federal';
+  bsel.onchange = () => updateTypePreview();
 
   // Material type is WRITTEN by the admin (Notes, Book, Main Exercise, ...). Suggestions come from the data.
   refreshTypeList();
@@ -110,6 +114,7 @@ function setupForms() {
     const rt = SLT.resolve(typeText);
 
     const data = {
+      board:       document.getElementById('board').value,
       type:        typeText,
       title:       document.getElementById('title').value.trim(),
       class:       document.getElementById('class').value,
@@ -147,7 +152,7 @@ function setupForms() {
 
       // Build the clean URL for reference (reads the saved item so the real slug is used)
       const saved = await DB.getById(id);
-      const url = saved ? SLT.itemHref(saved) : `/fbise/${rt.slug}`;
+      const url = saved ? SLT.itemHref(saved) : `${boardBase(data.board)}/${rt.slug}`;
 
       statusEl.textContent = 'Uploaded successfully!';
       statusEl.className   = 'status-message success';
@@ -155,7 +160,9 @@ function setupForms() {
       genLink.href         = url;
       genUrl.style.display = 'block';
 
+      const keepBoard = document.getElementById('board').value;
       document.getElementById('uploadForm').reset();
+      document.getElementById('board').value = keepBoard;           // the next upload is usually for the same board
       document.getElementById('pdfPreviewLink').innerHTML = '';
       refreshTypeList(); updateTypePreview();
       setTimeout(() => { statusEl.textContent = ''; statusEl.className = ''; }, 8000);
@@ -174,6 +181,7 @@ function setupForms() {
     if (!currentEditId) return;
     const type = document.getElementById('editType').value;
     const updates = {
+      board:       document.getElementById('editBoard').value,
       title:       document.getElementById('editTitle').value.trim(),
       class:       document.getElementById('editClass').value,
       subject:     document.getElementById('editSubject').value.trim(),
@@ -214,7 +222,7 @@ function setupForms() {
   const say = t => { importStatus.textContent = t; };
 
   document.getElementById('exportBtn').onclick = async () => {
-    const items = await DB.getAll();
+    const items = await DB.getAll('all');
     const blob = new Blob([JSON.stringify({ items }, null, 2)], { type: 'application/json' });
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `studyleem-materials-${new Date().toISOString().slice(0,10)}.json` });
     a.click(); URL.revokeObjectURL(a.href);
@@ -263,6 +271,7 @@ function setupForms() {
 
   document.getElementById('searchMaterials').oninput = filterTable;
   document.getElementById('filterClass').onchange    = filterTable;
+  document.getElementById('filterBoard').onchange    = filterTable;
   document.getElementById('filterType').onchange     = filterTable;
   document.getElementById('searchMessages').oninput       = filterMessages;
   document.getElementById('filterMessageStatus').onchange = filterMessages;
@@ -271,7 +280,7 @@ function setupForms() {
 let knownTypes = [];
 async function refreshTypeList() {
   try {
-    knownTypes = await DB.getTypes();
+    knownTypes = await DB.getTypes('all');
     const names = {}; knownTypes.forEach(t => { names[t.label] = 1; });
     ['Notes', 'Books', 'Main Exercise', 'Review Exercise', 'MCQs Explanation', 'Past Papers'].forEach(n => { names[n] = names[n] || 1; });
     document.getElementById('typeSuggestions').innerHTML = Object.keys(names).map(n => `<option value="${escHtml(n)}"></option>`).join('');
@@ -287,7 +296,7 @@ function updateTypePreview() {
   const r = SLT.resolve(v);
   if (!r) { el.textContent = 'Please write the type with English letters (e.g. "Main Exercise")'; el.style.background = '#fef2f2'; el.style.color = '#b91c1c'; return; }
   const known = knownTypes.some(t => t.slug === r.slug);
-  el.textContent = `Shows as “${r.label}”  →  /fbise/${r.slug}` + (known ? '' : '   ✨ NEW type – a new section will appear on the homepage');
+  el.textContent = `Shows as “${r.label}”  →  ${boardBase(document.getElementById('board').value)}/${r.slug}` + (known ? '' : '   ✨ NEW type – a new section will appear on the homepage');
 }
 
 function closeModal(id) {
@@ -298,8 +307,8 @@ function closeModal(id) {
 async function loadMaterials() {
   const tbody = document.getElementById('materialsTableBody');
   try {
-    tbody.innerHTML = '<tr><td colspan="8" class="loading">Loading...</td></tr>';
-    allMaterials = await DB.getAll();
+    tbody.innerHTML = '<tr><td colspan="9" class="loading">Loading...</td></tr>';
+    allMaterials = await DB.getAll('all');
     const ft = document.getElementById('filterType'), cur = ft.value;
     ft.innerHTML = '<option value="">All Types</option>' + SLT.typesFrom(allMaterials, { always: true }).map(t => `<option value="${escHtml(t.slug)}">${escHtml(t.label)} (${t.count})</option>`).join('');
     ft.value = cur;
@@ -312,7 +321,7 @@ async function loadMaterials() {
 function renderTable(materials) {
   const tbody = document.getElementById('materialsTableBody');
   if (!materials.length) {
-    tbody.innerHTML = '<tr><td colspan="8" class="loading">No materials found</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" class="loading">No materials found</td></tr>';
     return;
   }
   tbody.innerHTML = materials.map(m => {
@@ -325,6 +334,7 @@ function renderTable(materials) {
     return `<tr>
       <td><img src="${escHtml(m.coverImage)}" class="material-cover-thumb"
           onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2760%27 height=%2760%27%3E%3Crect fill=%27%23f3f4f6%27 width=%2760%27 height=%2760%27/%3E%3C/svg%3E'"></td>
+      <td><span class="board-badge board-${escHtml(m.board)}">${m.board === 'punjab' ? 'Punjab' : 'Federal'}</span></td>
       <td>${escHtml(m.title)}</td>
       <td>${ic(SLT.icon(m.type))} ${escHtml(SLT.label(m.type, m.typeLabel))}</td>
       <td>Class ${m.class}</td>
@@ -345,7 +355,9 @@ function filterTable() {
   const search = document.getElementById('searchMaterials').value.toLowerCase();
   const cls    = document.getElementById('filterClass').value;
   const type   = document.getElementById('filterType').value;
+  const board  = document.getElementById('filterBoard').value;
   let filtered = allMaterials;
+  if (board)  filtered = filtered.filter(m => m.board === board);
   if (cls)    filtered = filtered.filter(m => m.class === cls);
   if (type)   filtered = filtered.filter(m => m.type  === type);
   if (search) filtered = filtered.filter(m =>
@@ -360,7 +372,8 @@ window.editMaterial = function(id) {
   currentEditId = id;
   document.getElementById('editId').value          = id;
   document.getElementById('editType').value         = m.type;
-  document.getElementById('editTypeShow').textContent = `${SLT.label(m.type, m.typeLabel)}  (/fbise/${m.type})`;
+  document.getElementById('editTypeShow').textContent = `${SLT.label(m.type, m.typeLabel)}  (${boardBase(m.board)}/${m.type})`;
+  document.getElementById('editBoard').value        = m.board || 'federal';
   document.getElementById('editTitle').value        = m.title || '';
   document.getElementById('editClass').value        = m.class || '';
   document.getElementById('editSubject').value      = m.subject || '';
@@ -397,12 +410,37 @@ async function loadStats() {
     document.getElementById('totalNotesStat').textContent     = s.notes;
     document.getElementById('typeStatsExtra').innerHTML = (s.types || []).filter(t => t.slug !== 'notes' && t.slug !== 'books')
       .map(t => `<div class="stat-card"><div class="stat-number">${t.count}</div><div class="stat-label">${escHtml(t.label)}</div></div>`).join('');
+    document.getElementById('boardFederalCount').textContent = s.byBoard.federal || 0;
+    document.getElementById('boardPunjabCount').textContent = s.byBoard.punjab || 0;
     [5, 6, 7, 8].forEach(c => { const el = document.getElementById('class' + c + 'Count'); if (el) el.textContent = s.byClass[String(c)] || 0; });
     document.getElementById('class9Count').textContent        = s.byClass['9']  || 0;
     document.getElementById('class10Count').textContent       = s.byClass['10'] || 0;
     document.getElementById('class11Count').textContent       = s.byClass['11'] || 0;
     document.getElementById('class12Count').textContent       = s.byClass['12'] || 0;
   } catch (err) { console.error('Stats error:', err); }
+}
+
+// ── Social links (shown in the website footer; saved in Firestore siteSettings/social) ──────────────
+const SOCIAL_FIELDS = ['facebook', 'instagram', 'youtube', 'tiktok', 'x', 'whatsapp'];
+async function loadSocial() {
+  const st = document.getElementById('socialStatus');
+  try {
+    const v = await Settings.getSocial();
+    SOCIAL_FIELDS.forEach(k => { document.getElementById('soc_' + k).value = v[k] || ''; });
+    st.textContent = ''; st.className = 'status-message';
+  } catch (err) { st.textContent = 'Could not load: ' + err.message; st.className = 'status-message error'; }
+  const f = document.getElementById('socialForm');
+  if (!f.dataset.bound) {
+    f.dataset.bound = '1';
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const btn = document.getElementById('socialSaveBtn'); btn.disabled = true;
+      const vals = {}; SOCIAL_FIELDS.forEach(k => { vals[k] = document.getElementById('soc_' + k).value.trim(); });
+      try { await Settings.saveSocial(vals); st.textContent = 'Saved. The icons appear in the footer within a few minutes (cached for up to 10 minutes).'; st.className = 'status-message success'; }
+      catch (err) { st.textContent = err.message; st.className = 'status-message error'; }
+      btn.disabled = false;
+    };
+  }
 }
 
 // ── Messages ──────────────────────────────────────

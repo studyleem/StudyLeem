@@ -124,7 +124,7 @@
   });
   function welcomeHtml() {
     return '<div class="welcome-state" id="welcomeState"><div class="welcome-icon-wrap">' + ic('bot') + '</div>' +
-      '<h2>Hello! I\'m LeemAI</h2><p>Your AI tutor for the FBISE syllabus — <strong id="welcomeCtx"></strong>. Ask in English, Urdu or Roman Urdu, or attach a photo of a question.</p>' +
+      '<h2>Hello! I\'m LeemAI</h2><p>Your AI tutor for the ' + BOARD.short + ' syllabus — <strong id="welcomeCtx"></strong>. Ask in English, Urdu or Roman Urdu, or attach a photo of a question.</p>' +
       '<div class="welcome-chips" id="welcomeChips"></div></div>';
   }
 
@@ -305,7 +305,7 @@
     var wt = weakTopics();
     $('quizActions').innerHTML = (wt.length ? '<button class="lm-btn primary" id="actWeak">Practise weak topics</button>' : '') +
       '<button class="lm-btn' + (wt.length ? '' : ' primary') + '" id="actAgain">New quiz</button>' +
-      '<a class="lm-btn" href="/fbise/' + esc(quiz.class) + '/' + slug(quiz.subject) + '">Open ' + esc(quiz.subject) + ' study material</a>' +
+      '<a class="lm-btn" href="' + BOARD.base + '/' + esc(quiz.class) + '/' + slug(quiz.subject) + '">Open ' + esc(quiz.subject) + ' study material</a>' +
       '<button class="lm-btn" id="actSetup">Change settings</button>';
     if ($('actWeak')) $('actWeak').onclick = function () { startQuiz({ chapter: wt.join(', '), difficulty: 'mixed' }); };
     $('actAgain').onclick = function () { startQuiz({ chapter: quiz.chapter }); };
@@ -401,7 +401,7 @@
     var pct = Math.min(100, Math.round(d.percentage)), color = pct >= 70 ? '#16a34a' : pct >= 40 ? '#f59e0b' : '#dc2626';
     var VL = { correct: 'Correct', partial: 'Partly correct', incorrect: 'Incorrect', unreadable: 'Unreadable', not_attempted: 'Not attempted' };
     var h = '<div class="lm-card"><div class="sc-top"><div class="sc-ring" style="--p:' + pct + ';--c:' + color + '"><div><strong>' + d.obtained + '</strong><span>out of ' + d.total + '</span></div></div>' +
-      '<div class="sc-meta"><h2>' + d.percentage + '% · Grade ' + esc(d.grade) + '</h2><div class="lm-note">Class ' + esc(ctx.cls) + ' · ' + esc(ctx.subject) + ' · approximate FBISE grade band</div>' +
+      '<div class="sc-meta"><h2>' + d.percentage + '% · Grade ' + esc(d.grade) + '</h2><div class="lm-note">Class ' + esc(ctx.cls) + ' · ' + esc(ctx.subject) + ' · approximate ' + BOARD.short + ' grade band</div>' +
       '<div class="sc-pills"><span class="sc-pill g">' + d.questions.filter(function (q) { return q.verdict === 'correct'; }).length + ' correct</span><span class="sc-pill o">' + d.questions.filter(function (q) { return q.verdict === 'partial'; }).length + ' partial</span><span class="sc-pill r">' + d.questions.filter(function (q) { return q.verdict === 'incorrect' || q.verdict === 'not_attempted'; }).length + ' wrong / skipped</span></div></div></div>' +
       (d.note ? '<p class="lm-note" style="margin-top:.8rem">ℹ️ ' + esc(d.note) + '</p>' : '') + '<p class="lm-note" style="margin-top:.5rem">' + esc(d.disclaimer) + '</p></div>';
     h += '<div class="lm-card"><h3>Question-wise marking</h3>' + d.questions.map(function (q) {

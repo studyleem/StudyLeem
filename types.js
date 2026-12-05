@@ -39,7 +39,10 @@ export function resolve(text) {
 export const isValidType = s => TYPE_RE.test(String(s || ''));
 export const label = (slug, docLabel) => docLabel || DEFAULTS[slug] || titleCase(String(slug || '').replace(/-/g, ' '));
 export const icon = slug => ICONS[slug] || 'notes';
-export const tag = (slug, lab) => slug === 'books' ? 'FBISE Book' : slug === 'notes' ? 'FBISE Notes' : 'FBISE ' + label(slug, lab);
+const _short = () => (typeof window !== 'undefined' && window.BOARD) ? window.BOARD.short : 'FBISE';      // board name shown on cards (FBISE / Punjab Board)
+const _curKey = () => (typeof window !== 'undefined' && window.BOARD) ? window.BOARD.key : 'federal';
+const _base = k => (typeof window !== 'undefined' && window.boardBase) ? window.boardBase(k) : '/fbise';
+export const tag = (slug, lab) => slug === 'books' ? _short() + ' Book' : slug === 'notes' ? _short() + ' Notes' : _short() + ' ' + label(slug, lab);
 export const badge = m => m.type === 'books' ? 'Book' : m.type === 'notes' ? 'Notes' : label(m.type, m.typeLabel);
 
 /** Distinct types found in the data: [{slug,label,count}] – notes, books first, then the rest A-Z. */
@@ -84,8 +87,8 @@ export function itemSlug(m) {
   return m.chapterSlug || genericSlug(m) || 'item-' + m.id;
 }
 /** New URL scheme: /fbise/<class>/<subject>/<type>/<item>  (the subject page /fbise/<class>/<subject> lists every type together). */
-export const hubHref = (cls, subjectSlug) => `/fbise/${cls}/${subjectSlug}`;
-export const itemHref = m => `/fbise/${m.class}/${m.subjectSlug || toSlug(m.subject)}/${m.type || 'notes'}/${itemSlug(m)}`;
+export const hubHref = (cls, subjectSlug, board) => `${_base(board || _curKey())}/${cls}/${subjectSlug}`;
+export const itemHref = m => `${_base(m.board || _curKey())}/${m.class}/${m.subjectSlug || toSlug(m.subject)}/${m.type || 'notes'}/${itemSlug(m)}`;
 
 /** Small heading above a title in lists. */
 export function itemLabel(m) {

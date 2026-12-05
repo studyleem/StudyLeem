@@ -55,8 +55,8 @@
 
   function faqItems(S, C) {
     return [
-      ['Where can I download FBISE Class ' + C + ' ' + S + ' notes and books?', 'This page lists every free PDF available on StudyLeem for Class ' + C + ' ' + S + '. Open an item to read it online and use the Download button on its page.'],
-      ['Are these materials for the Federal Board (FBISE)?', 'Yes. They are shared for students following the FBISE syllabus in Pakistan. Always check the latest syllabus and notifications from the board or your college.'],
+      ['Where can I download ' + BOARD.short + ' Class ' + C + ' ' + S + ' notes and books?', 'This page lists every free PDF available on StudyLeem for Class ' + C + ' ' + S + '. Open an item to read it online and use the Download button on its page.'],
+      ['Are these materials for the ' + BOARD.alt + '?', 'Yes. They are shared for students following the ' + BOARD.short + ' syllabus in Pakistan. Always check the latest syllabus and notifications from the board or your college.'],
       ['Can I practise ' + S + ' with an AI quiz?', 'Yes. LeemAI can create a Class ' + C + ' ' + S + ' quiz with a score, answer review and study suggestions, and can check a photo of your solved paper.'],
       ['Is StudyLeem free?', 'Yes. All study materials and LeemAI features on StudyLeem are free and need no registration.']
     ];
@@ -76,8 +76,8 @@
     var lm = 'data-lm-class="' + esc(P.cls) + '" data-lm-subject="' + esc(subjectName) + '"';
     $('hubInfo').innerHTML =
       '<h2>About Class ' + C + ' ' + S + ' (' + esc(ci.stage) + ')</h2>' +
-      '<div class="sp-quick"><p>' + SLC.subjectBlurb(P.subjectSlug) + '</p><p>This page brings together <b>' + items.length + ' free PDF' + (items.length === 1 ? '' : 's') + '</b> for <b>' + esc(ci.name) + ' ' + S + '</b> – ' + esc(counts) + ' – for students of the Federal Board (FBISE), Islamabad. Open any item to read it inside StudyLeem with the built-in PDF viewer, download it, or ask LeemAI to explain a page.</p>' +
-      '<div class="sp-chips"><span class="sp-chip2">Federal Board</span><span class="sp-chip2">Class ' + C + '</span><span class="sp-chip2">' + S + '</span><span class="sp-chip2">Free PDF</span><span class="sp-chip2">AI Quiz</span></div></div>' +
+      '<div class="sp-quick"><p>' + SLC.subjectBlurb(P.subjectSlug) + '</p><p>This page brings together <b>' + items.length + ' free PDF' + (items.length === 1 ? '' : 's') + '</b> for <b>' + esc(ci.name) + ' ' + S + '</b> – ' + esc(counts) + ' – for students of the ' + BOARD.alt + ', Islamabad. Open any item to read it inside StudyLeem with the built-in PDF viewer, download it, or ask LeemAI to explain a page.</p>' +
+      '<div class="sp-chips"><span class="sp-chip2">' + BOARD.name + '</span><span class="sp-chip2">Class ' + C + '</span><span class="sp-chip2">' + S + '</span><span class="sp-chip2">Free PDF</span><span class="sp-chip2">AI Quiz</span></div></div>' +
       '<h2>What is available for ' + S + '</h2><div class="sp-grid">' + perType + '</div>' +
       '<h2>How to prepare ' + S + '</h2><ol class="sp-steps">' + how + '</ol>' +
       '<h2>Practise with LeemAI</h2><div class="sp-grid">' +
@@ -103,19 +103,19 @@
   function seo() {
     var types = SLT.typesFrom(items), S = subjectName, C = P.cls;
     var names = types.slice(0, 3).map(function (t) { return t.label; }).join(', ');
-    var title = 'FBISE Class ' + C + ' ' + S + ' Notes & Books – Free PDF | StudyLeem';
-    var desc = 'Free FBISE Class ' + C + ' ' + S + ' study material: ' + items.length + ' PDFs including ' + names.toLowerCase() + '. Read online, download, and practise with LeemAI, the AI tutor for Federal Board students.';
+    var title = '' + BOARD.short + ' Class ' + C + ' ' + S + ' Notes & Books – Free PDF | StudyLeem';
+    var desc = 'Free ' + BOARD.short + ' Class ' + C + ' ' + S + ' study material: ' + items.length + ' PDFs including ' + names.toLowerCase() + '. Read online, download, and practise with LeemAI, the AI tutor for ' + BOARD.name + ' students.';
     var url = SLT.hubHref(C, P.subjectSlug);
-    var kw = 'FBISE class ' + C + ' ' + S + ', class ' + C + ' ' + S + ' notes, class ' + C + ' ' + S + ' book PDF, Federal Board ' + S + ' class ' + C + ', ' + types.map(function (t) { return 'FBISE ' + S + ' ' + t.label.toLowerCase(); }).join(', ') + ', LeemAI ' + S + ' quiz, StudyLeem';
-    $('pageH1').textContent = 'Class ' + C + ' ' + S + ' – FBISE ' + names + ' & Study Material';
-    $('pageSubtitle').textContent = items.length + ' free PDF' + (items.length === 1 ? '' : 's') + ' for ' + SLC.classInfo(C).name + ' ' + S + ' · Federal Board (FBISE)';
-    $('breadClassLink').textContent = 'Class ' + C; $('breadClassLink').href = '/fbise/' + C;
+    var kw = '' + BOARD.short + ' class ' + C + ' ' + S + ', class ' + C + ' ' + S + ' notes, class ' + C + ' ' + S + ' book PDF, ' + BOARD.name + ' ' + S + ' class ' + C + ', ' + types.map(function (t) { return '' + BOARD.short + ' ' + S + ' ' + t.label.toLowerCase(); }).join(', ') + ', LeemAI ' + S + ' quiz, StudyLeem';
+    $('pageH1').textContent = 'Class ' + C + ' ' + S + ' – ' + BOARD.short + ' ' + names + ' & Study Material';
+    $('pageSubtitle').textContent = items.length + ' free PDF' + (items.length === 1 ? '' : 's') + ' for ' + SLC.classInfo(C).name + ' ' + S + ' · ' + BOARD.alt + '';
+    $('breadClassLink').textContent = 'Class ' + C; $('breadClassLink').href = BOARD.base + '/' + C;
     $('breadSubject').textContent = S;
     SEO.apply({
       title: title, description: desc, keywords: kw, canonical: url,
-      breadcrumbs: [{ name: 'Home', url: '/' }, { name: 'FBISE', url: '/fbise' }, { name: 'Class ' + C, url: '/fbise/' + C }, { name: S, url: url }],
+      breadcrumbs: [{ name: 'Home', url: '/' }, { name: BOARD.short, url: BOARD.base }, { name: 'Class ' + C, url: BOARD.base + '/' + C }, { name: S, url: url }],
       jsonld: [
-        { '@type': 'CollectionPage', name: 'Class ' + C + ' ' + S + ' – FBISE study material', description: desc, url: BASE + url, about: S, educationalLevel: 'Class ' + C, inLanguage: 'en', isAccessibleForFree: true, isPartOf: { '@type': 'WebSite', name: 'StudyLeem', url: BASE } },
+        { '@type': 'CollectionPage', name: 'Class ' + C + ' ' + S + ' – ' + BOARD.short + ' study material', description: desc, url: BASE + url, about: S, educationalLevel: 'Class ' + C, inLanguage: 'en', isAccessibleForFree: true, isPartOf: { '@type': 'WebSite', name: 'StudyLeem', url: BASE } },
         { '@type': 'ItemList', itemListElement: items.slice().sort(SLT.compareItems).slice(0, 40).map(function (m, i) { return { '@type': 'ListItem', position: i + 1, name: m.title, url: BASE + SLT.itemHref(m) }; }) },
         { '@type': 'FAQPage', mainEntity: faqItems(S, C).map(function (f) { return { '@type': 'Question', name: f[0], acceptedAnswer: { '@type': 'Answer', text: f[1] } }; }) }
       ]
@@ -124,15 +124,15 @@
 
   async function init() {
     mobileMenu();
-    if (!/^(5|6|7|8|9|10|11|12)$/.test(P.cls) || !P.subjectSlug) { $('hubList').innerHTML = '<p class="loading">Page not found. <a href="/fbise">Browse all FBISE material</a>.</p>'; return; }
-    $('breadClassLink').textContent = 'Class ' + P.cls; $('breadClassLink').href = '/fbise/' + P.cls;
+    if (!/^(5|6|7|8|9|10|11|12)$/.test(P.cls) || !P.subjectSlug) { $('hubList').innerHTML = '<p class="loading">Page not found. <a href="' + BOARD.base + '">Browse all ' + BOARD.short + ' material</a>.</p>'; return; }
+    $('breadClassLink').textContent = 'Class ' + P.cls; $('breadClassLink').href = BOARD.base + '/' + P.cls;
     try {
       items = await DB.getBySubjectSlug(P.cls, P.subjectSlug);
     } catch (e) { $('hubList').innerHTML = '<p class="loading">Could not load materials. Please refresh.</p>'; return; }
     if (!items.length) {
       var m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.appendChild(m);
       $('pageH1').textContent = 'Class ' + P.cls + ' – nothing here yet';
-      $('hubList').innerHTML = '<p class="loading">No material has been uploaded for this class and subject yet. <a href="/fbise/' + P.cls + '">See all Class ' + P.cls + ' subjects</a>.</p>';
+      $('hubList').innerHTML = '<p class="loading">No material has been uploaded for this class and subject yet. <a href="' + BOARD.base + '/' + P.cls + '">See all Class ' + P.cls + ' subjects</a>.</p>';
       return;
     }
     subjectName = items[0].subject || P.subjectSlug.replace(/-/g, ' ');

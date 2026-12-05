@@ -118,20 +118,20 @@
       : isEx ? (data.review ? `Review Exercise ${data.chapterNumber}` : `Exercise ${data.chapterNumber}${data.exerciseNumber ? '.' + data.exerciseNumber : ''}`)
       : data.chapterNumber ? `Chapter ${data.chapterNumber}` : data.title;
     const h1Text = `Class ${cls} ${subjTitle} ${part} ${type === 'notes' ? 'Notes PDF' : 'PDF'}`;
-    const title = `${h1Text} – FBISE | StudyLeem`;
-    const desc  = `${data.title} – free FBISE ${subjectName} ${noun} for Class ${cls} (Federal Board Pakistan). Read online, then practise with a LeemAI AI quiz.`;
-    const kw    = `FBISE ${subjectName} ${isBook ? 'book' : noun} class ${cls}, ${data.title}, Federal Board Pakistan PDF`;
+    const title = `${h1Text} – ${BOARD.short} | StudyLeem`;
+    const desc  = `${data.title} – free ${BOARD.short} ${subjectName} ${noun} for Class ${cls} (${BOARD.name} Pakistan). Read online, then practise with a LeemAI AI quiz.`;
+    const kw    = `${BOARD.short} ${subjectName} ${isBook ? 'book' : noun} class ${cls}, ${data.title}, ${BOARD.name} Pakistan PDF`;
 
     document.getElementById('pageTitle').textContent    = title;
     document.getElementById('pageDesc').content         = desc;
     document.getElementById('pageKeywords').content     = kw;
-    document.getElementById('pageCanonical').href       = `https://studyleem.vercel.app/fbise/${type}/${cls}/${subjectSlug}/${chapterSlug}`;
+    document.getElementById('pageCanonical').href       = `https://studyleem.vercel.app${BOARD.base}/${type}/${cls}/${subjectSlug}/${chapterSlug}`;
     if (window.SEO) {
       const subT = String(subjectName).replace(/\b\w/g, c => c.toUpperCase());
       SEO.apply({
-        title, description: desc, keywords: kw, canonical: `/fbise/${type}/${cls}/${subjectSlug}/${chapterSlug}`,
-        breadcrumbs: [{ name: 'Home', url: '/' }, { name: 'FBISE', url: '/fbise' }, { name: `Class ${cls}`, url: `/fbise/${type}/${cls}` }, { name: subT, url: `/fbise/${type}/${cls}/${subjectSlug}` }, { name: data.title, url: `/fbise/${type}/${cls}/${subjectSlug}/${chapterSlug}` }],
-        jsonld: [{ '@type': 'LearningResource', name: h1Text, description: desc, url: `https://studyleem.vercel.app/fbise/${type}/${cls}/${subjectSlug}/${chapterSlug}`, learningResourceType: isBook ? 'Textbook' : type === 'notes' ? (isEx ? 'Exercise' : 'Study notes') : typeLab, educationalLevel: `Class ${cls}`, about: subT, inLanguage: 'en', isAccessibleForFree: true, provider: { '@type': 'Organization', name: 'StudyLeem', url: 'https://studyleem.vercel.app' } }]
+        title, description: desc, keywords: kw, canonical: `${BOARD.base}/${type}/${cls}/${subjectSlug}/${chapterSlug}`,
+        breadcrumbs: [{ name: 'Home', url: '/' }, { name: '' + BOARD.short + '', url: '${BOARD.base}' }, { name: `Class ${cls}`, url: `${BOARD.base}/${type}/${cls}` }, { name: subT, url: `${BOARD.base}/${type}/${cls}/${subjectSlug}` }, { name: data.title, url: `${BOARD.base}/${type}/${cls}/${subjectSlug}/${chapterSlug}` }],
+        jsonld: [{ '@type': 'LearningResource', name: h1Text, description: desc, url: `https://studyleem.vercel.app${BOARD.base}/${type}/${cls}/${subjectSlug}/${chapterSlug}`, learningResourceType: isBook ? 'Textbook' : type === 'notes' ? (isEx ? 'Exercise' : 'Study notes') : typeLab, educationalLevel: `Class ${cls}`, about: subT, inLanguage: 'en', isAccessibleForFree: true, provider: { '@type': 'Organization', name: 'StudyLeem', url: 'https://studyleem.vercel.app' } }]
       });
     }
     document.getElementById('docTitle').textContent     = data.title;
@@ -142,9 +142,9 @@
     const subLabel  = subjectName.replace(/\b\w/g, c => c.toUpperCase());
     const chLabel   = data.title;
     document.getElementById('bcClass').textContent = clsLabel;
-    document.getElementById('bcClass').href        = `/fbise/${type}/${cls}`;
+    document.getElementById('bcClass').href        = `${BOARD.base}/${type}/${cls}`;
     document.getElementById('bcSubject').textContent = subLabel;
-    document.getElementById('bcSubject').href        = `/fbise/${type}/${cls}/${subjectSlug}`;
+    document.getElementById('bcSubject').href        = `${BOARD.base}/${type}/${cls}/${subjectSlug}`;
     document.getElementById('bcChapter').textContent  = chLabel;
   }
 
@@ -161,7 +161,7 @@
 
     tabs.innerHTML = chapters.map((ch, i) => {
       const slug   = ch.chapterSlug || makeSlug(ch);
-      const href   = `/fbise/${parsePath().type}/${parsePath().cls}/${parsePath().subjectSlug}/${slug}`;
+      const href   = `${BOARD.base}/${parsePath().type}/${parsePath().cls}/${parsePath().subjectSlug}/${slug}`;
       const label  = SLT.tabLabel(ch);
       const active = i === _currentIdx ? 'active' : '';
       return `<a href="${href}" class="chapter-tab ${active}" data-idx="${i}"
@@ -184,7 +184,7 @@
     if (_currentIdx > 0) {
       const prev = chapters[_currentIdx - 1];
       const prevSlug = prev.chapterSlug || makeSlug(prev);
-      prevBtn.href = `/fbise/${parsePath().type}/${parsePath().cls}/${parsePath().subjectSlug}/${prevSlug}`;
+      prevBtn.href = `${BOARD.base}/${parsePath().type}/${parsePath().cls}/${parsePath().subjectSlug}/${prevSlug}`;
       prevBtn.classList.remove('disabled');
     } else {
       prevBtn.removeAttribute('href');
@@ -194,7 +194,7 @@
     if (_currentIdx < chapters.length - 1) {
       const next = chapters[_currentIdx + 1];
       const nextSlug = next.chapterSlug || makeSlug(next);
-      nextBtn.href = `/fbise/${parsePath().type}/${parsePath().cls}/${parsePath().subjectSlug}/${nextSlug}`;
+      nextBtn.href = `${BOARD.base}/${parsePath().type}/${parsePath().cls}/${parsePath().subjectSlug}/${nextSlug}`;
       nextBtn.classList.remove('disabled');
     } else {
       nextBtn.removeAttribute('href');
@@ -312,7 +312,7 @@
   async function initViewer() {
     const { type, cls, subjectSlug, chapterSlug } = parsePath();
 
-    document.getElementById('backLink').href = `/fbise/${type}/${cls}/${subjectSlug}`;
+    document.getElementById('backLink').href = `${BOARD.base}/${type}/${cls}/${subjectSlug}`;
 
     let pdfUrl   = null;
     let itemData = null;

@@ -13,7 +13,7 @@ const path = require('path');
 const SITE = 'https://studyleem.vercel.app';
 const PROJECT = 'studyleem0786';
 const KEY = 'AIzaSyD3v1qSVW-DIuqLhJFRESjl903VjH55umA';      // public Firebase web key (same as firebase-client.js)
-const FIELDS = ['type', 'typeLabel', 'class', 'subject', 'subjectSlug', 'title', 'description', 'chapterNumber', 'exerciseNumber', 'chapterSlug', 'contentType', 'review', 'createdAt', 'updatedAt'];
+const FIELDS = ['board', 'type', 'typeLabel', 'class', 'subject', 'subjectSlug', 'title', 'description', 'chapterNumber', 'exerciseNumber', 'chapterSlug', 'contentType', 'review', 'createdAt', 'updatedAt'];
 const DEFAULTS = { notes: 'Notes', books: 'Books', exercises: 'Exercises', 'review-exercises': 'Review Exercises', 'mcqs-explanation': 'MCQs Explanation', 'past-papers': 'Past Papers' };
 const STAGE = { '5': 'Primary', '6': 'Middle', '7': 'Middle', '8': 'Middle', '9': 'SSC Part-I', '10': 'SSC Part-II', '11': 'HSSC Part-I', '12': 'HSSC Part-II' };
 
@@ -36,6 +36,7 @@ async function allMaterials() {
     (j.documents || []).forEach(d => {
       const f = d.fields || {}, m = { id: d.name.split('/').pop() };
       FIELDS.forEach(k => { const v = val(f[k]); m[k] = (k === 'chapterNumber' || k === 'exerciseNumber') && v != null ? Number(v) : v; });
+      m.board = m.board === 'punjab' ? 'punjab' : 'federal';          // documents saved before boards existed are Federal Board
       m.type = String(m.type || 'notes').toLowerCase();
       m.class = String(m.class || '');
       m.subjectSlug = m.subjectSlug || toSlug(m.subject);
@@ -119,6 +120,51 @@ function setHead(html, o) {
 function swap(html, from, to) { return html.includes(from) ? html.replace(from, () => to) : html; }
 const crumbLd = list => ({ '@type': 'BreadcrumbList', itemListElement: list.map((b, i) => ({ '@type': 'ListItem', position: i + 1, name: b[0], item: SITE + b[1] })) });
 const list = items => '<ul class="ssr-list">' + items.map(m => `<li><a href="${esc(itemHref(m))}">${esc(itemLabel(m) === m.title ? m.title : itemLabel(m) + ' – ' + m.title)}</a>${english(m.description) ? ' – ' + esc(english(m.description).slice(0, 140)) : ''}</li>`).join('') + '</ul>';
+
+/* ───── boards: the builders below write Federal Board (/fbise) text; other boards are produced from it ───── */
+const BOARD_TEXT = {
+  federal: { base: '/fbise', short: 'FBISE', name: 'Federal Board', alt: 'Federal Board (FBISE)' },
+  punjab: { base: '/punjab', short: 'Punjab Board', name: 'Punjab Board', alt: 'Punjab Board (BISE Punjab)' }
+};
+function boardize(html, board) {
+  if (board !== 'punjab') return html;
+  return String(html)
+    .replace(/Federal Board of Intermediate (?:and|&amp;|&) Secondary Education(?: \(FBISE\))?/g, 'Punjab Boards of Intermediate and Secondary Education (BISE Punjab)')
+    .replace(/Federal Board \(FBISE\)/g, 'Punjab Board (BISE Punjab)')
+    .replace(/FBISE Federal Board/g, 'Punjab Board')
+    .replace(/Federal Board/g, 'Punjab Board')
+    .replace(/FBISE/g, 'Punjab Board')
+    .replace(/(<a class="ql-top"[^>]*>[\s\S]*?<\/a>)<ul class="ql-links">[\s\S]*?<\/ul>/g, '$1')                       // subject lists in the cards are written for the Federal Board
+    .replace(/(<nav class="ft-col" aria-label="Class \d+">[\s\S]*?<\/h3>)<ul>[\s\S]*?<\/ul>/g, '$1')
+    .replace(/(<a href="\/fbise\/(?:9|10|11|12)" class="class-card">[\s\S]*?<h3>[^<]*<\/h3>\s*<p>)[^<]*(<\/p>)/g, '$1Punjab Board Notes &amp; Books$2')
+    .replace(/HSSC Part 2/g, 'Intermediate Part 2').replace(/HSSC Part 1/g, 'Intermediate Part 1').replace(/SSC Part 2/g, 'Matric Part 2').replace(/SSC Part 1/g, 'Matric Part 1')
+    .replace(/SSC Part-II/g, 'Matric Part-II').replace(/SSC Part-I/g, 'Matric Part-I')
+    .replace(/HSSC Part-II/g, 'Intermediate Part-II').replace(/HSSC Part-I/g, 'Intermediate Part-I')
+    .replace(/\/fbise(?=[\/"'?#<\s&]|$)/g, '/punjab');
+}
+const boardOf = q => (String((q && q.board) || '').toLowerCase() === 'punjab' ? 'punjab' : 'federal');
+
+/* ───── social links (admin panel -> Firestore siteSettings/social), cached 10 minutes ───── */
+const SOCIAL_IDS = ['facebook', 'instagram', 'youtube', 'tiktok', 'x', 'whatsapp'];
+let socCache = { t: 0, v: {} };
+async function socialLinks() {
+  if (Date.now() - socCache.t < 600000) return socCache.v;
+  const v = {};
+  try {
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/siteSettings/social?key=${KEY}`, { headers: { Referer: SITE + '/' } });
+    if (r.ok) { const j = await r.json(), f = j.fields || {}; SOCIAL_IDS.forEach(k => { const u = f[k] && f[k].stringValue ? String(f[k].stringValue).trim() : ''; if (/^https:\/\/[^\s"'<>]+$/i.test(u)) v[k] = u; }); }
+  } catch (_) {}
+  socCache = { t: Date.now(), v };
+  return v;
+}
+const SOCIAL_NAMES = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok', x: 'X (Twitter)', whatsapp: 'WhatsApp channel' };
+function withSocial(html, links) {
+  const ids = Object.keys(links); if (!ids.length) return html;
+  const ld = `<script type="application/ld+json" id="sl-social-ld">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', '@id': SITE + '/#org', name: 'StudyLeem', url: SITE + '/', logo: SITE + '/logo.png', sameAs: ids.map(k => links[k]) }).replace(/</g, '\\u003c')}</script>`;
+  const box = `<div class="ft-social" id="ftSocial" aria-label="StudyLeem on social media"><span class="ft-social-t">Follow StudyLeem</span>${ids.map(k => `<a class="sl-soc sl-soc-${k}" href="${esc(links[k])}" target="_blank" rel="me noopener" aria-label="StudyLeem on ${SOCIAL_NAMES[k]}" title="${SOCIAL_NAMES[k]}">${SOCIAL_NAMES[k]}</a>`).join('')}</div>`;
+  let h = html.includes('</head>') ? html.replace('</head>', () => ld + '\n</head>') : html;
+  return h.includes('<div class="ft-about">') ? h.replace(/(<div class="ft-about">[\s\S]*?)(<\/div>)/, (m, a, b) => a + box + b) : h;
+}
 
 /* ───── page builders ───── */
 function hubPage(tpl, docs, c, s, res) {
@@ -220,46 +266,53 @@ function typePage(tpl, docs, type) {
   return swap(h, '<div id="classRows"><div class="container"><div class="loading">Loading...</div></div></div>', `<div id="classRows"><div class="container">${rows}</div></div>`);
 }
 
-function sitemapPage(tpl, docs) {
+function sitemapPage(tpl, allDocs) {
   const a = tpl.indexOf('<div class="main-content">'), b = tpl.indexOf('<footer');
   if (a < 0 || b < 0) return null;
-  const parts = ['5', '6', '7', '8', '9', '10', '11', '12'].map(c => {
+  const partsFor = docs => ['5', '6', '7', '8', '9', '10', '11', '12'].map(c => {
     const subs = {}; docs.filter(m => m.class === c).forEach(m => { (subs[m.subjectSlug] = subs[m.subjectSlug] || { name: titleCase(m.subject || m.subjectSlug), items: [] }).items.push(m); });
     return `<h2><a href="/fbise/${c}">Class ${c} (${STAGE[c]})</a></h2>` + Object.keys(subs).sort().map(k =>
       `<h3><a href="${hubHref(c, k)}">Class ${c} ${esc(subs[k].name)}</a></h3>` + groupTypes(subs[k].items).map(g => `<p><b>${esc(g.label)}</b></p>${list(g.items.sort(cmp))}`).join('')).join('');
   }).join('');
-  const main = `<div class="main-content"><div class="page-header"><div class="container"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a> <span>›</span> <span>Sitemap</span></nav><h1>StudyLeem Sitemap – All FBISE Notes, Books and Study Material</h1><p>Every free PDF on StudyLeem, by class, subject and type.</p></div></div>` +
+  const fed = allDocs.filter(m => m.board === 'federal'), pun = allDocs.filter(m => m.board === 'punjab');
+  const parts = `<h2 class="sm-board">Federal Board (FBISE)</h2>` + partsFor(fed) + (pun.length ? `<h2 class="sm-board">Punjab Board (BISE Punjab)</h2>` + boardize(partsFor(pun), 'punjab') : '');
+  const main = `<div class="main-content"><div class="page-header"><div class="container"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a> <span>›</span> <span>Sitemap</span></nav><h1>StudyLeem Sitemap – All Federal Board and Punjab Board Notes, Books and Study Material</h1><p>Every free PDF on StudyLeem, by class, subject and type.</p></div></div>` +
     `<section class="section"><div class="container sp-info"><h2>Main pages</h2><p><a href="/">Home</a> · <a href="/fbise">FBISE Study Material</a> · <a href="/leemai">LeemAI AI Tutor</a> · <a href="/blog">Study Blog</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Use</a></p>${parts}</div></section></div>\n\n`;
   const h = tpl.slice(0, a) + main + tpl.slice(b);
-  return setHead(h, { title: 'Sitemap – All FBISE Notes, Books and Study Material | StudyLeem', desc: 'Browse every free FBISE note, book, exercise and study PDF on StudyLeem by class (5-12), subject and type.', kw: 'StudyLeem sitemap, FBISE notes list, FBISE books list', canonical: '/sitemap', ld: [crumbLd([['Home', '/'], ['Sitemap', '/sitemap']])] });
+  return setHead(h, { title: 'Sitemap – All Federal Board and Punjab Board Notes, Books and Study Material | StudyLeem', desc: 'Browse every free FBISE note, book, exercise and study PDF on StudyLeem by class (5-12), subject and type.', kw: 'StudyLeem sitemap, FBISE notes list, FBISE books list', canonical: '/sitemap', ld: [crumbLd([['Home', '/'], ['Sitemap', '/sitemap']])] });
 }
 
 /* ───── handler ───── */
 module.exports = async (req, res) => {
-  const q = req.query || {}, kind = String(q.kind || '');
-  const file = { hub: 'fbise-hub.html', item: 'material.html', class: 'fbise-subject.html', type: 'fbise-all.html', sitemap: 'fbise-hub.html' }[kind];
+  const q = req.query || {}, kind = String(q.kind || ''), board = boardOf(q);
+  const file = { hub: 'fbise-hub.html', item: 'material.html', class: 'fbise-subject.html', type: 'fbise-all.html', board: 'fbise.html', sitemap: 'fbise-hub.html' }[kind];
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   if (!file) { res.status(404).send('Not found'); return; }
   let tpl;
   try { tpl = readTemplate(file); } catch (e) { console.error(e.message); res.status(500).send('Template error'); return; }
   try {
-    const docs = await allMaterials();
+    const every = await allMaterials();
+    const docs = kind === 'sitemap' ? every : every.filter(m => m.board === board);
+    const links = await socialLinks();
     const c = String(q.class || ''), s = String(q.subject || '').toLowerCase(), type = String(q.type || '').toLowerCase(), slug = String(q.slug || '');
     let html = null, status = 200;
     if (kind === 'hub' && /^(5|6|7|8|9|10|11|12)$/.test(c) && s) html = hubPage(tpl, docs, c, s);
     else if (kind === 'item' && /^(5|6|7|8|9|10|11|12)$/.test(c) && s && type && slug) html = itemPage(tpl, docs, c, s, type, slug);
     else if (kind === 'class' && /^(5|6|7|8|9|10|11|12)$/.test(c)) html = classPage(tpl, docs, c);
     else if (kind === 'type' && /^[a-z0-9][a-z0-9-]{1,40}$/.test(type)) html = typePage(tpl, docs, type);
+    else if (kind === 'board') html = tpl;                                   // the board's landing page (/punjab): the template, written for the board
     else if (kind === 'sitemap') html = sitemapPage(tpl, docs);
     if (!html) {                       // unknown class/subject/item: real 404 (not a "soft 404") with noindex
       status = 404;
       html = setHead(tpl, { title: 'Page not found | StudyLeem', desc: 'This study material page was not found on StudyLeem.', kw: 'StudyLeem', canonical: '/fbise', robots: 'noindex,follow' });
     }
+    if (kind !== 'sitemap') html = boardize(html, board);
+    html = withSocial(html, links);
     res.setHeader('Cache-Control', status === 200 ? 'public, s-maxage=1800, stale-while-revalidate=86400' : 'public, s-maxage=60');
     res.status(status).send(html);
   } catch (e) {
     console.error('page ssr', e && e.message);   // Firestore unreachable: serve the plain template, the browser scripts still work
     res.setHeader('Cache-Control', 'public, s-maxage=30');
-    res.status(200).send(tpl);
+    res.status(200).send(boardize(tpl, board));
   }
 };

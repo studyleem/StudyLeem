@@ -41,7 +41,12 @@ function chapterSlugOf(m) {
   return `chapter-${m.chapterNumber}`;
 }
 const ms = t => (t && typeof t.toMillis === 'function') ? t.toMillis() : (typeof t === 'number' ? t : 0);
-const fromDoc = d => { const x = d.data(); return { ...x, id: d.id, class: String(x.class), createdAt: ms(x.createdAt) }; };
+// every material belongs to a board; documents saved before boards existed have no field and are Federal Board
+const BOARD_KEYS = () => Object.keys(window.BOARDS || { federal: 1, punjab: 1 });
+const curBoard = () => (window.BOARD && window.BOARD.key) || 'federal';
+const boardOk = b => BOARD_KEYS().includes(String(b));
+const fromDoc = d => { const x = d.data(); return { ...x, id: d.id, class: String(x.class), board: boardOk(x.board) ? x.board : 'federal', createdAt: ms(x.createdAt) }; };
+const only = (list, board) => { const b = board || curBoard(); return b === 'all' ? list : list.filter(m => (m.board || 'federal') === b); };
 const num = (v, f) => (v === null || v === undefined || v === '' ? null : f(v));
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
@@ -56,7 +61,7 @@ function friendly(e) {
 }
 
 /* ── tiny cache: public reads are cached 5 min to stay inside the free Firestore quota ── */
-const TTL = 5 * 60 * 1000, PFX = 'sl_cache_v1:';
+const TTL = 5 * 60 * 1000, PFX = 'sl_cache_v2:';
 let _admin = false;
 const cacheGet = k => { try { const o = JSON.parse(localStorage.getItem(PFX + k)); return o && Date.now() - o.t < TTL ? o.v : null; } catch (_) { return null; } };
 const cacheSet = (k, v) => { try { localStorage.setItem(PFX + k, JSON.stringify({ t: Date.now(), v })); } catch (_) {} };
@@ -76,6 +81,7 @@ function clean(b, base = {}) {
     m.type = r ? r.slug : String(b.type || '').trim();
     m.typeLabel = str(String(b.typeLabel || (r ? r.label : '') || ''), 60) || undefined;
   } else if (b.typeLabel !== undefined) m.typeLabel = str(String(b.typeLabel || ''), 60);
+  if (b.board !== undefined) m.board = String(b.board || '').trim();
   if (b.contentType !== undefined) m.contentType = b.contentType;
   if (b.chapterSlug !== undefined) m.chapterSlug = b.chapterSlug ? toSlug(String(b.chapterSlug)).slice(0, 90) : null;
   for (const [k, max] of [['title', 300], ['class', 4], ['subject', 200], ['chapterTitle', 300], ['coverImage', 2000], ['pdfLink', 2000], ['description', 5000]])
@@ -89,6 +95,7 @@ function validate(m) {
   const e = [];
   if (!SLT.isValidType(m.type)) e.push('type (use English letters/numbers, e.g. Notes, Book, Main Exercise)');
   if (!m.title) e.push('title');
+  if (!boardOk(m.board)) e.push('board');
   if (!['5', '6', '7', '8', '9', '10', '11', '12'].includes(String(m.class))) e.push('class');
   if (!m.subject) e.push('subject');
   for (const k of ['coverImage', 'pdfLink']) if (m[k] && !/^https?:\/\//i.test(m[k])) e.push(k + ' (must be an http/https URL)');
@@ -106,7 +113,7 @@ function finalize(m) {
   if (m.review) m.exerciseNumber = null;          // a review exercise has no exercise number
   validate(m);
   return {
-    type: m.type, typeLabel: m.typeLabel || SLT.label(m.type), contentType: m.contentType ?? null, title: m.title, class: String(m.class),
+    board: m.board, type: m.type, typeLabel: m.typeLabel || SLT.label(m.type), contentType: m.contentType ?? null, title: m.title, class: String(m.class),
     subject: m.subject, subjectSlug: toSlug(m.subject),
     chapterNumber: m.chapterNumber ?? null, exerciseNumber: m.exerciseNumber ?? null, review: !!m.review,
     chapterTitle: m.chapterTitle ?? null, chapterSlug: chapterSlugOf(m),
@@ -118,7 +125,7 @@ function finalize(m) {
 async function uniqueItemSlug(rec) {
   const s = await getDocs(query(collection(db, 'materials'), where('class', '==', String(rec.class))));
   const taken = new Set(s.docs.map(fromDoc)
-    .filter(m => m.type === rec.type && (m.subjectSlug || toSlug(m.subject)) === rec.subjectSlug && m.chapterSlug).map(m => m.chapterSlug));
+    .filter(m => m.board === rec.board && m.type === rec.type && (m.subjectSlug || toSlug(m.subject)) === rec.subjectSlug && m.chapterSlug).map(m => m.chapterSlug));
   let slug = rec.chapterSlug, n = 2;
   while (taken.has(slug)) slug = `${rec.chapterSlug.slice(0, 80)}-${n++}`;
   return slug;
@@ -130,7 +137,7 @@ const DB = {
 
   async create(data) {
     try {
-      const rec = finalize(clean(data));
+      const rec = finalize(clean({ ...data, board: data.board || curBoard() }));
       if (rec.type !== 'notes' && rec.chapterSlug) rec.chapterSlug = await uniqueItemSlug(rec);
       const ref = await addDoc(collection(db, 'materials'), { ...rec, createdAt: serverTimestamp() });
       cacheClear(); return ref.id;
@@ -150,31 +157,32 @@ const DB = {
   },
   async delete(id) { try { await deleteDoc(doc(db, 'materials', id)); cacheClear(); } catch (e) { throw friendly(e); } },
 
-  async getAll() {
+  // board: 'federal' | 'punjab' | 'all'.  Default = the board of the page the visitor is on (window.BOARD).
+  async getAll(board) {
     try {
-      return await cached('all', async () => {
+      return only(await cached('all', async () => {
         const s = await getDocs(collection(db, 'materials'));
         return s.docs.map(fromDoc).sort((a, b) => b.createdAt - a.createdAt);
-      });
+      }), board);
     } catch (e) { console.error('❌ Firestore:', e); return []; }
   },
-  async getByClass(c) {
+  async getByClass(c, board) {
     try {
-      return await cached('c' + c, async () => {
+      return only(await cached('c' + c, async () => {
         const s = await getDocs(query(collection(db, 'materials'), where('class', '==', String(c))));
         return s.docs.map(fromDoc).sort((a, b) => b.createdAt - a.createdAt);
-      });
+      }), board);
     } catch (e) { console.error('❌ Firestore:', e); return []; }
   },
-  async getBySubject(c, subject) {
-    return (await this.getByClass(c)).filter(m => m.subject === subject);
+  async getBySubject(c, subject, board) {
+    return (await this.getByClass(c, board)).filter(m => m.subject === subject);
   },
-  async getBySubjectSlug(c, slug, type) {
-    const all = await this.getByClass(c);
+  async getBySubjectSlug(c, slug, type, board) {
+    const all = await this.getByClass(c, board);
     return all.filter(m => (m.subjectSlug || toSlug(m.subject)) === slug && (!type || type === 'all' || m.type === type));
   },
-  async getByChapterSlug(c, slug, ch, type) {
-    const items = await this.getBySubjectSlug(c, slug, type);
+  async getByChapterSlug(c, slug, ch, type, board) {
+    const items = await this.getBySubjectSlug(c, slug, type, board);
     return items.filter(m => (m.chapterSlug || chapterSlugOf(m)) === ch);
   },
   async getById(id) {
@@ -183,11 +191,11 @@ const DB = {
       return s.exists() ? fromDoc(s) : null;
     } catch (e) { console.error('❌ Firestore:', e); return null; }
   },
-  async getTypes() { return SLT.typesFrom(await this.getAll()); },
-  async getStats() {
-    const items = await this.getAll();
-    const stats = { total: items.length, books: 0, notes: 0, byClass: { '5': 0, '6': 0, '7': 0, '8': 0, '9': 0, '10': 0, '11': 0, '12': 0 }, types: SLT.typesFrom(items, { always: true }) };
-    items.forEach(m => { if (m.type === 'books') stats.books++; else if (m.type === 'notes' || !m.type) stats.notes++; if (stats.byClass[m.class] !== undefined) stats.byClass[m.class]++; });
+  async getTypes(board) { return SLT.typesFrom(await this.getAll(board)); },
+  async getStats(board) {
+    const items = await this.getAll(board || 'all');
+    const stats = { total: items.length, books: 0, notes: 0, byBoard: { federal: 0, punjab: 0 }, byClass: { '5': 0, '6': 0, '7': 0, '8': 0, '9': 0, '10': 0, '11': 0, '12': 0 }, types: SLT.typesFrom(items, { always: true }) };
+    items.forEach(m => { if (m.type === 'books') stats.books++; else if (m.type === 'notes' || !m.type) stats.notes++; if (stats.byClass[m.class] !== undefined) stats.byClass[m.class]++; if (stats.byBoard[m.board] !== undefined) stats.byBoard[m.board]++; });
     return stats;
   },
 
@@ -200,7 +208,7 @@ const DB = {
         try {
           const r = SLT.resolve(x.type), type = r ? r.slug : 'notes';
           const rec = finalize(clean({
-            ...x, type, typeLabel: x.typeLabel || (r ? r.label : undefined),
+            ...x, board: x.board || curBoard(), type, typeLabel: x.typeLabel || (r ? r.label : undefined),
             class: String(x.class),
             contentType: type === 'notes' ? (x.contentType || (x.exerciseNumber ? 'exercise' : 'chapter')) : null
           }));
@@ -242,7 +250,7 @@ const Auth = {
 const Messages = {
   async send(d) {
     if (d.website) return { ok: true }; // honeypot
-    const name = str(d.name, 120), email = str(d.email, 200), message = str(d.message, 5000), subjectLabel = str(d.subjectLabel, 200);
+    const name = str(d.name, 120), email = str(d.email, 200), message = str(d.message, 5000), subjectLabel = str('[' + ((window.BOARD && window.BOARD.short) || 'FBISE') + '] ' + String(d.subjectLabel || ''), 200);   // which board the visitor was browsing
     if (!name || !message || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Please provide a valid name, email and message.');
     const last = +localStorage.getItem('sl_last_msg') || 0;
     if (Date.now() - last < 30000) throw new Error('Please wait a few seconds before sending another message.');
@@ -319,5 +327,28 @@ const Blog = {
   async remove(slug) { try { await deleteDoc(doc(db, 'blogPosts', slug)); cacheClear(); } catch (e) { throw friendly(e); } }
 };
 
-Object.assign(window, { DB, Auth, Messages, Blog, toSlug });
+/* ── Site settings (collection: siteSettings, document "social" = Facebook / Instagram / YouTube ... links shown in the footer) ── */
+const SOCIAL_IDS = ['facebook', 'instagram', 'youtube', 'tiktok', 'x', 'whatsapp'];
+const Settings = {
+  async getSocial() {
+    try {
+      const d = await getDoc(doc(db, 'siteSettings', 'social'));
+      const x = d.exists() ? d.data() : {}, out = {};
+      SOCIAL_IDS.forEach(k => { out[k] = typeof x[k] === 'string' ? x[k] : ''; });
+      return out;
+    } catch (e) { throw friendly(e); }
+  },
+  async saveSocial(links) {
+    const data = { updatedAt: serverTimestamp() };
+    for (const k of SOCIAL_IDS) {
+      const v = String(links[k] || '').trim();
+      if (v && !/^https:\/\/[^\s]{4,300}$/i.test(v)) throw new Error('The ' + k + ' link must start with https://');
+      data[k] = v;
+    }
+    try { await setDoc(doc(db, 'siteSettings', 'social'), data); try { localStorage.removeItem('sl_social_v1'); } catch (_) {} cacheClear(); }
+    catch (e) { throw friendly(e); }
+  }
+};
+
+Object.assign(window, { DB, Auth, Messages, Blog, Settings, toSlug });
 window.dispatchEvent(new Event('firebase-ready'));

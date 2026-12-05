@@ -14,6 +14,12 @@
     '11': { stage: 'HSSC Part-I', name: 'Class 11 (HSSC Part-I, Intermediate)' },
     '12': { stage: 'HSSC Part-II', name: 'Class 12 (HSSC Part-II, Intermediate)' }
   };
+  if (window.BOARD && BOARD.key === 'punjab') {            // Punjab Board uses Matric / Intermediate wording
+    CLASS['9'] = { stage: 'Matric Part-I', name: 'Class 9 (Matric Part-I, SSC)' };
+    CLASS['10'] = { stage: 'Matric Part-II', name: 'Class 10 (Matric Part-II, SSC)' };
+    CLASS['11'] = { stage: 'Intermediate Part-I', name: 'Class 11 (Intermediate Part-I, FA/FSc, 1st year)' };
+    CLASS['12'] = { stage: 'Intermediate Part-II', name: 'Class 12 (Intermediate Part-II, FA/FSc, 2nd year)' };
+  }
   var SUBJECT = {
     'science': 'Science introduces the basics of physics, chemistry and biology through everyday examples: living things, matter, energy, forces and our environment. Understanding each idea and practising the exercises works better than memorising.',
     'social-studies': 'Social Studies covers history, geography, civics and the society and culture of Pakistan and the world. Short, clear answers with names, places and simple examples help in tests.',
@@ -62,16 +68,16 @@
   window.SLC = {
     esc: esc,
     classInfo: function (c) { return CLASS[String(c)] || { stage: '', name: 'Class ' + c }; },
-    subjectBlurb: function (slug) { return SUBJECT[slug] || 'This subject follows the Federal Board (FBISE) syllabus. Use the textbook as your main source and these PDFs for revision and practice.'; },
+    subjectBlurb: function (slug) { return SUBJECT[slug] || 'This subject follows the ' + BOARD.alt + ' syllabus. Use the textbook as your main source and these PDFs for revision and practice.'; },
     typeAbout: function (type, label) { return (TYPE[type] && TYPE[type].about) || (esc(label) + ' PDFs for this subject, shared for revision and practice. Open any item to read it online.'); },
     howTo: function (type) { return (TYPE[type] && TYPE[type].how) || DEFAULT_HOW; },
     /** English part of the bilingual "English | اردو" descriptions that the auto-publisher writes. */
     english: function (d) { return String(d || '').split(' | ')[0].trim(); },
     disclaimer: function () {
       return '<div class="sl-disclaimer" role="note"><h2>Disclaimer</h2>' +
-        '<p>StudyLeem is an independent educational website. It is <b>not affiliated with, endorsed by or officially connected to the Federal Board of Intermediate and Secondary Education (FBISE)</b> or any government body.</p>' +
+        '<p>StudyLeem is an independent educational website. It is <b>not affiliated with, endorsed by or officially connected to the ' + BOARD.name + ' of Intermediate and Secondary Education (' + BOARD.short + ')</b> or any government body.</p>' +
         '<p>All study materials are shared for educational reference only and are not for sale or commercial use. Textbooks and other official content remain the property of their respective authors and publishers. ' +
-        'Notes, summaries, AI answers and estimated marks may contain mistakes – always check the official textbook, syllabus, date sheet and notifications on the FBISE website.</p>' +
+        'Notes, summaries, AI answers and estimated marks may contain mistakes – always check the official textbook, syllabus, date sheet and notifications on the ' + BOARD.short + ' website.</p>' +
         '<p>If you are a copyright owner and want any item removed, please <a href="/contact">contact us</a> and we will act promptly. See also our <a href="/terms">Terms of Use</a> and <a href="/privacy">Privacy Policy</a>.</p></div>';
     },
     /** Keep the class/subject the student is looking at when they open LeemAI. */
