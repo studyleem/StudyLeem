@@ -178,7 +178,7 @@
   }
 
   document.addEventListener('click', function (e) {
-    var t = e.target.closest ? e.target.closest('[data-board]') : null;
+    var t = e.target.closest ? e.target.closest('.bs-opt[data-board]') : null;   // only the board switch buttons (NOT <html data-board>, which would match every click)
     if (!t || !t.getAttribute('data-board')) return;
     var k = t.getAttribute('data-board');
     if (!BOARDS[k]) return;
