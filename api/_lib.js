@@ -85,6 +85,7 @@ const stripDataUrl = s => String(s || '').replace(/^data:image\/[\w+.-]+;base64,
 function errorMessage(status) {
   if (status === 429) return 'LeemAI is busy right now. Please try again in a minute.';
   if (status === 400 || status === 403) return 'LeemAI could not be reached (check the API key in Vercel, or the image may be unreadable).';
+  if (status === 504) return 'LeemAI took too long to answer (the AI service is slow right now). Please try again, or use fewer questions / a shorter paper.';
   if (status === 404) return 'LeemAI model is unavailable. Set GEMINI_MODEL in Vercel to a current model name.';
   return 'LeemAI had a problem. Please try again.';
 }
@@ -118,19 +119,30 @@ function sourcePack(body) {
   const images = (Array.isArray(body && body.sourceImages) ? body.sourceImages : []).slice(0, 3).map(stripDataUrl).filter(d => d && d.length <= 1300000);
   return { text: blocks.join('\n\n'), images, has: blocks.length > 0 || images.length > 0 };
 }
-async function callGemini({ key, system, contents, json = false, maxTokens = 2048, temperature = 0.4, board }) {
+async function callGemini({ key, system, contents, json = false, maxTokens = 2048, temperature = 0.4, board, budgetMs = 24000 }) {
   if (board && BOARD_NOTES[board]) system = String(system || '') + BOARD_NOTE_HEAD + BOARD_NOTES[board];
   const order = working ? [working, ...MODELS.filter(m => m !== working)] : MODELS;
-  let r, data, last = 0;
+  // Never run past the Vercel function limit: answer with a clean JSON error before the platform returns an HTML 504.
+  const t0 = Date.now();
+  let r = { ok: false }, data, last = 0;
   for (const model of order) {
+    const left = budgetMs - (Date.now() - t0);
+    if (left < 5000) { last = last || 504; break; }
     const generationConfig = { temperature, maxOutputTokens: maxTokens };
     if (json) generationConfig.responseMimeType = 'application/json';
-    r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig })
-    });
-    data = await r.json().catch(() => ({}));
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), left);
+    try {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST', signal: ac.signal,
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig })
+      });
+      data = await r.json().catch(() => ({}));
+    } catch (e) {
+      clearTimeout(timer); r = { ok: false }; last = (e && e.name === 'AbortError') ? 504 : 502;
+      console.error('Gemini call failed', model, last); if (last === 504) break; else continue;
+    }
+    clearTimeout(timer);
     if (r.ok) { working = model; break; }
     last = r.status;
     // log only the status + a short error text (never the user's content)

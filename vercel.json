@@ -188,7 +188,7 @@
       "maxDuration": 30
     },
     "api/ask.js": {
-      "maxDuration": 30
+      "maxDuration": 60
     },
     "api/quiz.js": {
       "maxDuration": 60

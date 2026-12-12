@@ -44,7 +44,7 @@ module.exports = async (req, res) => {
   merged.push({ role: 'user', parts });
 
   try {
-    const out = await callGemini({ key: g.key, board: g.board, system: pack.has ? SYSTEM + SOURCE_RULES : SYSTEM, contents: merged, maxTokens: 2048, temperature: 0.4 });
+    const out = await callGemini({ budgetMs: 52000, key: g.key, board: g.board, system: pack.has ? SYSTEM + SOURCE_RULES : SYSTEM, contents: merged, maxTokens: 2048, temperature: 0.4 });
     if (!out.ok) return res.status(502).json({ detail: out.detail });
     if (!out.text) return res.status(200).json({ answer: out.blocked ? "Sorry, I can't help with that question. Please ask something about your studies." : 'I could not produce an answer. Please rephrase your question.' });
     return res.status(200).json({ answer: out.text });

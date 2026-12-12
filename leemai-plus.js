@@ -55,7 +55,7 @@
   function api(path, payload) {
     return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (d) {
-        if (!d) throw new Error('Unexpected server response (HTTP ' + r.status + '). Please try again.');
+        if (!d) throw new Error((r.status === 504 || r.status === 502 ? 'LeemAI took too long to answer. Please try again (for big papers or many questions, use fewer).' : 'Unexpected server response (HTTP ' + r.status + '). Please try again.'));
         if (!r.ok) throw new Error(d.detail || 'Something went wrong. Please try again.');
         return d;
       });
@@ -450,7 +450,7 @@
 
   function startMock(o) {
     var root = $('examRoot'), e = curExam(), n = o.count, chunks = [], left = n;
-    while (left > 0) { var c = Math.min(20, left); chunks.push(c); left -= c; }
+    while (left > 0) { var c = Math.min(10, left); chunks.push(c); left -= c; }
     root.innerHTML = '<div class="lm-card"><div class="lm-loading"><div class="lm-spin"></div><div>Building your ' + esc(e ? e.name : o.customName) + ' mock test (' + n + ' questions)…</div><div class="lm-note" style="margin-top:.4rem">About ' + (chunks.length > 1 ? '20–40' : '10–20') + ' seconds.</div></div></div>';
     var base = Object.assign({}, o); delete base.count; delete base.neg;
     Promise.all(chunks.map(function (c) { return api('/api/exam', Object.assign({ action: 'mock' }, base, { count: c })).then(function (d) { return d; }, function (err) { return { error: err }; }); })).then(function (rs) {

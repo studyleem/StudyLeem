@@ -29,7 +29,7 @@ module.exports = async (req, res) => {
   pack.images.forEach(d => parts.push({ inlineData: { mimeType: 'image/jpeg', data: d } }));
   parts.push({ text: `${TASKS[action]}\n${cls ? 'Class: ' + cls + ' (' + STAGE_OF(cls) + ')\n' : ''}${subject && subject !== 'all' ? 'Subject: ' + subject + '\n' : ''}Language of the answer: ${LANGS[lang]}.` });
   try {
-    const out = await callGemini({ key: g.key, board: g.board, system: SYSTEM, contents: [{ role: 'user', parts }], maxTokens: 8192, temperature: action === 'answers' ? 0.2 : 0.4 });
+    const out = await callGemini({ budgetMs: 52000, key: g.key, board: g.board, system: SYSTEM, contents: [{ role: 'user', parts }], maxTokens: 8192, temperature: action === 'answers' ? 0.2 : 0.4 });
     if (!out.ok) return res.status(502).json({ detail: out.detail });
     return res.status(200).json({ answer: out.text || 'I could not produce an answer from this material. Try a clearer photo or paste the text.', truncated: !!out.truncated });
   } catch (e) {

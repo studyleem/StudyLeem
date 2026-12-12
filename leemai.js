@@ -84,7 +84,7 @@
     return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       .then(function (r) {
         return r.json().catch(function () { return null; }).then(function (d) {
-          if (!d) throw new Error(r.status === 404 ? 'LeemAI service not found (HTTP 404). Check that the /api folder is deployed.' : 'Unexpected server response (HTTP ' + r.status + '). Please try again.');
+          if (!d) throw new Error(r.status === 404 ? 'LeemAI service not found (HTTP 404). Check that the /api folder is deployed.' : (r.status === 504 || r.status === 502 ? 'LeemAI took too long to answer. Please try again (for big papers or many questions, use fewer).' : 'Unexpected server response (HTTP ' + r.status + '). Please try again.'));
           if (!r.ok) throw new Error(d.detail || 'Something went wrong. Please try again.');
           return d;
         });

@@ -48,7 +48,7 @@ Marking strictness: ${strict}
 ${questionText ? 'Questions / paper text typed by the student:\n' + questionText + '\n' : ''}${scheme ? 'Marking scheme / marks per question:\n' + scheme + '\n' : ''}Language of feedback: ${b.lang === 'ur' ? 'Urdu (keep technical terms in English)' : b.lang === 'roman' ? 'Roman Urdu' : 'English'}.` });
 
   try {
-    const out = await callGemini({ key: g.key, board: g.board, system: SYSTEM, contents: [{ role: 'user', parts }], json: true, maxTokens: 8192, temperature: 0.2 });
+    const out = await callGemini({ budgetMs: 52000, key: g.key, board: g.board, system: SYSTEM, contents: [{ role: 'user', parts }], json: true, maxTokens: 8192, temperature: 0.2 });
     if (!out.ok) return res.status(502).json({ detail: out.detail });
     const d = parseJson(out.text);
     if (!d || !Array.isArray(d.questions)) return res.status(502).json({ detail: 'LeemAI could not read this paper. Try clearer, well-lit photos and check again.' });

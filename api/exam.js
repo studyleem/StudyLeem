@@ -58,7 +58,7 @@ Variation code: ${Math.random().toString(36).slice(2, 8)}
 ${e.note ? 'Test note: ' + e.note + '\n' : ''}${pack.has ? 'The student also supplied their own sample/test paper or notes. Write NEW questions in the same style, difficulty and topics as that material.\n\nSTUDENT SOURCES:\n' + pack.text + '\n' : ''}${avoid.length ? 'Do NOT repeat these earlier questions:\n- ' + avoid.join('\n- ') : ''}`;
   const parts = [{ text: prompt }];
   pack.images.forEach(d => parts.push({ inlineData: { mimeType: 'image/jpeg', data: d } }));
-  const out = await callGemini({ key: g.key, board: g.board, system: pack.has ? MOCK_SYSTEM + SOURCE_RULES : MOCK_SYSTEM, contents: [{ role: 'user', parts }], json: true, maxTokens: 8192, temperature: 0.8 });
+  const out = await callGemini({ budgetMs: 52000, key: g.key, board: g.board, system: pack.has ? MOCK_SYSTEM + SOURCE_RULES : MOCK_SYSTEM, contents: [{ role: 'user', parts }], json: true, maxTokens: 8192, temperature: 0.8 });
   if (!out.ok) return res.status(502).json({ detail: out.detail });
   const data = parseJson(out.text);
   const raw = data && Array.isArray(data.questions) ? data.questions : [];
@@ -88,7 +88,7 @@ ${e.note ? 'Test note: ' + e.note + '\n' : ''}${clean(b.goal, 300) ? 'Student go
 ${pack.has ? '\nThe student supplied a sample paper / notes - base the "high_yield" areas on what is visible in them where possible.\n\nSTUDENT SOURCES:\n' + pack.text : ''}`;
   const parts = [{ text: prompt }];
   pack.images.forEach(d => parts.push({ inlineData: { mimeType: 'image/jpeg', data: d } }));
-  const out = await callGemini({ key: g.key, board: g.board, system: pack.has ? TIPS_SYSTEM + SOURCE_RULES : TIPS_SYSTEM, contents: [{ role: 'user', parts }], json: true, maxTokens: 4096, temperature: 0.5 });
+  const out = await callGemini({ budgetMs: 52000, key: g.key, board: g.board, system: pack.has ? TIPS_SYSTEM + SOURCE_RULES : TIPS_SYSTEM, contents: [{ role: 'user', parts }], json: true, maxTokens: 4096, temperature: 0.5 });
   if (!out.ok) return res.status(502).json({ detail: out.detail });
   const d = parseJson(out.text);
   if (!d) return res.status(502).json({ detail: 'Could not prepare the tips. Please try again.' });
