@@ -128,7 +128,7 @@
   });
   function welcomeHtml() {
     return '<div class="welcome-state" id="welcomeState"><div class="welcome-icon-wrap">' + ic('bot') + '</div>' +
-      '<h2>Hello! I\'m LeemAI</h2><p>Your AI tutor for the ' + BOARD.short + ' syllabus — <strong id="welcomeCtx"></strong>. Ask in English, Urdu or Roman Urdu, or attach a photo of a question.</p>' +
+      '<h2>Hi, I\'m LeemAI</h2><p>Your AI study buddy for every board in Pakistan — <strong id="welcomeCtx"></strong>. Ask in English, Urdu or Roman Urdu, or snap a photo of a question.</p>' +
       '<div class="welcome-chips" id="welcomeChips"></div></div>';
   }
 
@@ -153,7 +153,8 @@
   function addMsg(role, html) {
     var box = $('chatMessages'), row = document.createElement('div');
     row.className = 'msg-row ' + role;
-    row.innerHTML = '<div class="msg-avatar">' + (role === 'user' ? 'U' : ic('bot')) + '</div><div class="msg-content"><div class="msg-bubble">' + html + '</div></div>';
+    row.innerHTML = '<div class="msg-avatar">' + (role === 'user' ? 'U' : ic('bot')) + '</div><div class="msg-content"><div class="msg-bubble">' + html + '</div>' +
+      (role === 'ai' && html.indexOf('typing-dots') < 0 ? '<div class="msg-tools"><button class="msg-copy" type="button">Copy</button></div>' : '') + '</div>';
     box.appendChild(row); box.scrollTop = box.scrollHeight; return row;
   }
   function typing() { return addMsg('ai', '<div class="typing-dots"><span></span><span></span><span></span></div>'); }
@@ -178,6 +179,11 @@
       .then(function () { busy = false; $('sendBtn').disabled = false; input.focus(); });
   }
   window.sendMessage = sendMessage;
+  $('chatMessages').addEventListener('click', function (e) {                    // "Copy" under every AI answer
+    var b = e.target.closest && e.target.closest('.msg-copy'); if (!b) return;
+    var txt = b.closest('.msg-content').querySelector('.msg-bubble').innerText;
+    try { navigator.clipboard.writeText(txt); b.textContent = 'Copied ✓'; setTimeout(function () { b.textContent = 'Copy'; }, 1400); } catch (_) {}
+  });
 
   $('sidebarToggle').addEventListener('click', function () { $('chatSidebar').classList.toggle('open'); });
 
