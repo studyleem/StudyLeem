@@ -127,8 +127,8 @@
     $('chatMessages').innerHTML = welcomeHtml(); renderQuick();
   });
   function welcomeHtml() {
-    return '<div class="welcome-state" id="welcomeState"><div class="welcome-icon-wrap">' + ic('bot') + '</div>' +
-      '<h2>Hi, I\'m LeemAI</h2><p>Your AI study buddy for every board in Pakistan — <strong id="welcomeCtx"></strong>. Ask in English, Urdu or Roman Urdu, or snap a photo of a question.</p>' +
+    return '<div class="welcome-state" id="welcomeState"><div class="welcome-logo"><span class="wl-glow"></span><img class="wl-img" src="/leemai-logo.webp" width="600" height="582" alt="LeemAI – your AI study assistant" fetchpriority="high"><span class="wl-shine" aria-hidden="true"></span><i class="wl-spark s1" aria-hidden="true">✦</i><i class="wl-spark s2" aria-hidden="true">✦</i><i class="wl-spark s3" aria-hidden="true">✦</i><i class="wl-spark s4" aria-hidden="true">✦</i></div>' +
+      '<h2>How can I help you study today?</h2><p>Your AI study buddy for every board in Pakistan — <strong id="welcomeCtx"></strong>. Ask in English, Urdu or Roman Urdu, or snap a photo of a question.</p>' +
       '<div class="welcome-chips" id="welcomeChips"></div></div>';
   }
 
@@ -153,7 +153,7 @@
   function addMsg(role, html) {
     var box = $('chatMessages'), row = document.createElement('div');
     row.className = 'msg-row ' + role;
-    row.innerHTML = '<div class="msg-avatar">' + (role === 'user' ? 'U' : ic('bot')) + '</div><div class="msg-content"><div class="msg-bubble">' + html + '</div>' +
+    row.innerHTML = '<div class="msg-avatar">' + (role === 'user' ? 'U' : '<img class="msg-mark" src="/leemai-mark.webp" alt="" width="256" height="188">') + '</div><div class="msg-content"><div class="msg-bubble">' + html + '</div>' +
       (role === 'ai' && html.indexOf('typing-dots') < 0 ? '<div class="msg-tools"><button class="msg-copy" type="button">Copy</button></div>' : '') + '</div>';
     box.appendChild(row); box.scrollTop = box.scrollHeight; return row;
   }
