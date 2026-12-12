@@ -41,7 +41,7 @@
       "destination": "/api/page?kind=class&class=:class"
     },
     {
-      "source": "/punjab/:class(5|6|7|8|9|10|11|12)",
+      "source": "/punjab/:class(9|10|11|12)",
       "destination": "/api/page?kind=class&class=:class&board=punjab"
     },
     {
@@ -49,7 +49,7 @@
       "destination": "/api/page?kind=hub&class=:class&subject=:subject"
     },
     {
-      "source": "/punjab/:class(5|6|7|8|9|10|11|12)/:subject",
+      "source": "/punjab/:class(9|10|11|12)/:subject",
       "destination": "/api/page?kind=hub&class=:class&subject=:subject&board=punjab"
     },
     {
@@ -57,7 +57,7 @@
       "destination": "/api/page?kind=item&class=:class&subject=:subject&type=:type&slug=:slug"
     },
     {
-      "source": "/punjab/:class(5|6|7|8|9|10|11|12)/:subject/:type/:slug",
+      "source": "/punjab/:class(9|10|11|12)/:subject/:type/:slug",
       "destination": "/api/page?kind=item&class=:class&subject=:subject&type=:type&slug=:slug&board=punjab"
     },
     {
@@ -205,9 +205,45 @@
     "api/page.js": {
       "maxDuration": 20,
       "includeFiles": "{fbise-hub.html,material.html,fbise-subject.html,fbise-all.html,fbise.html}"
+    },
+    "api/source.js": {
+      "maxDuration": 60
+    },
+    "api/exam.js": {
+      "maxDuration": 60
     }
   },
   "redirects": [
+    {
+      "source": "/punjab/:class(5|6|7|8)",
+      "destination": "/punjab",
+      "permanent": true
+    },
+    {
+      "source": "/punjab/:class(5|6|7|8)/:rest*",
+      "destination": "/punjab",
+      "permanent": true
+    },
+    {
+      "source": "/fbise-chapters",
+      "destination": "/fbise",
+      "permanent": true
+    },
+    {
+      "source": "/fbise-chapters.html",
+      "destination": "/fbise",
+      "permanent": true
+    },
+    {
+      "source": "/fbise-viewer",
+      "destination": "/fbise",
+      "permanent": true
+    },
+    {
+      "source": "/fbise-viewer.html",
+      "destination": "/fbise",
+      "permanent": true
+    },
     {
       "source": "/home",
       "destination": "/",
@@ -334,7 +370,7 @@
       "permanent": true
     },
     {
-      "source": "/punjab/:type([a-z][a-z0-9-]*)/:class(5|6|7|8|9|10|11|12)/:subject/:chapter",
+      "source": "/punjab/:type([a-z][a-z0-9-]*)/:class(9|10|11|12)/:subject/:chapter",
       "destination": "/punjab/:class/:subject/:type/:chapter",
       "permanent": true
     },
@@ -344,7 +380,7 @@
       "permanent": true
     },
     {
-      "source": "/punjab/:type([a-z][a-z0-9-]*)/:class(5|6|7|8|9|10|11|12)/:subject",
+      "source": "/punjab/:type([a-z][a-z0-9-]*)/:class(9|10|11|12)/:subject",
       "destination": "/punjab/:class/:subject",
       "permanent": true
     },
@@ -354,7 +390,7 @@
       "permanent": true
     },
     {
-      "source": "/punjab/:type([a-z][a-z0-9-]*)/:class(5|6|7|8|9|10|11|12)",
+      "source": "/punjab/:type([a-z][a-z0-9-]*)/:class(9|10|11|12)",
       "destination": "/punjab/:class",
       "permanent": true
     },
@@ -364,7 +400,7 @@
       "permanent": true
     },
     {
-      "source": "/punjab/:class(5|6|7|8|9|10|11|12)/:subject/:type",
+      "source": "/punjab/:class(9|10|11|12)/:subject/:type",
       "destination": "/punjab/:class/:subject",
       "permanent": true
     }

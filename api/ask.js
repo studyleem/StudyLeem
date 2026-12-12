@@ -1,6 +1,6 @@
 // LeemAI chat -> Google Gemini, personalised for FBISE. Supports class/subject context,
 // short conversation memory and an optional photo of a question (never stored).
-const { FBISE_CONTEXT, limiter, guard, callGemini, clean, cleanClass, stripDataUrl } = require('./_lib');
+const { FBISE_CONTEXT, SOURCE_RULES, sourcePack, limiter, guard, callGemini, clean, cleanClass, stripDataUrl } = require('./_lib');
 const limited = limiter(14);
 
 const SYSTEM = FBISE_CONTEXT + `
@@ -36,12 +36,15 @@ module.exports = async (req, res) => {
   if (merged.length && merged[merged.length - 1].role === 'user') merged.pop();  // next message is the new user turn
 
   const parts = [];
+  const pack = sourcePack(b);                       // the student's own papers / notes (kept in their browser, sent only with this request)
+  if (pack.text) parts.push({ text: 'STUDENT SOURCES:\n' + pack.text + '\n\n---' });
+  pack.images.forEach(d => parts.push({ inlineData: { mimeType: 'image/jpeg', data: d } }));
   if (image) parts.push({ inlineData: { mimeType: 'image/jpeg', data: image } });
   parts.push({ text: (ctx ? `[Student context: ${ctx}]\n` : '') + (question || 'Please solve the question shown in the photo.') });
   merged.push({ role: 'user', parts });
 
   try {
-    const out = await callGemini({ key: g.key, board: g.board, system: SYSTEM, contents: merged, maxTokens: 2048, temperature: 0.4 });
+    const out = await callGemini({ key: g.key, board: g.board, system: pack.has ? SYSTEM + SOURCE_RULES : SYSTEM, contents: merged, maxTokens: 2048, temperature: 0.4 });
     if (!out.ok) return res.status(502).json({ detail: out.detail });
     if (!out.text) return res.status(200).json({ answer: out.blocked ? "Sorry, I can't help with that question. Please ask something about your studies." : 'I could not produce an answer. Please rephrase your question.' });
     return res.status(200).json({ answer: out.text });

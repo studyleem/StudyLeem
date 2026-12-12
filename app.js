@@ -135,7 +135,7 @@ function loadPopularSubjects(materials) {
     const byClass = {};
     Object.values(map).forEach(s => (byClass[s.class] = byClass[s.class] || []).push(s));
     Object.values(byClass).forEach(a => a.sort((x, y) => y.count - x.count));
-    const order = ['5', '6', '7', '8', '9', '10', '11', '12'], picked = [];
+    const order = (BOARD.classes || [5, 6, 7, 8, 9, 10, 11, 12]).map(String), picked = [];
     for (let round = 0; picked.length < 6 && round < 6; round++) {
       order.forEach(c => { if (picked.length < 6 && byClass[c] && byClass[c][round]) picked.push(byClass[c][round]); });
     }
@@ -151,7 +151,7 @@ function loadPopularSubjects(materials) {
   const types = SLT.typesFrom(materials).filter(t => t.slug !== 'notes' && t.slug !== 'books');
   if (extra) {
     extra.innerHTML = types.map(t => `<section class="section"><div class="container">
-      <div class="sp-head"><h2>${BOARD.short} ${escHtml(t.label)} (Class 5 to 12)</h2><a href="${BOARD.base}/${t.slug}" class="sp-more">Click More ${ic('arrow-right')}</a></div>
+      <div class="sp-head"><h2>${BOARD.short} ${escHtml(t.label)} (Class ${BOARD.range || '5 to 12'})</h2><a href="${BOARD.base}/${t.slug}" class="sp-more">Click More ${ic('arrow-right')}</a></div>
       <div class="sp-row" id="row-${t.slug}"><div class="loading">Loading...</div></div></div></section>`).join('');
     types.forEach(t => fill('row-' + t.slug, t.slug, t.label));
   }

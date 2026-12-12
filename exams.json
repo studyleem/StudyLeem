@@ -1,0 +1,92 @@
+{
+  "updated": "2026-12",
+  "note": "Test patterns, syllabi and dates change every year. LeemAI mock tests are PRACTICE only - always check the official notification of the testing body. Sections below are broad areas, not the official syllabus.",
+  "exams": [
+    { "key": "mdcat", "name": "MDCAT", "full": "Medical & Dental College Admission Test", "for": "MBBS / BDS admission", "body": "PMDC (with provincial health universities)", "level": "after FSc Pre-Medical (Class 12)", "secPerQ": 60,
+      "sections": [
+        { "name": "Biology", "topics": ["Cell biology & biological molecules", "Enzymes & bioenergetics", "Microbes, protists & fungi", "Plant and animal diversity", "Nutrition, digestion & gaseous exchange", "Transport, homeostasis & support/movement", "Coordination & reproduction", "Genetics & evolution", "Ecology & biotechnology"] },
+        { "name": "Chemistry", "topics": ["Atomic structure & chemical bonding", "States of matter & thermochemistry", "Chemical equilibrium & kinetics", "Solutions & electrochemistry", "s/p/d block elements", "Organic chemistry: hydrocarbons, halides, alcohols", "Aldehydes, ketones, acids, biomolecules"] },
+        { "name": "Physics", "topics": ["Measurements & vectors", "Motion, force & work/energy", "Rotational & circular motion, gravitation", "Waves, optics & sound", "Heat & thermodynamics", "Electrostatics, current & magnetism", "Electromagnetic induction & AC", "Modern physics & electronics"] },
+        { "name": "English", "topics": ["Vocabulary & synonyms/antonyms", "Grammar & sentence correction", "Comprehension", "Spelling & usage"] },
+        { "name": "Logical Reasoning", "topics": ["Series & patterns", "Syllogisms & deductions", "Verbal analogies", "Data and puzzles"] }
+      ] },
+    { "key": "ecat", "name": "ECAT", "full": "Engineering College Admission Test", "for": "BSc Engineering admission (UET and other engineering universities)", "body": "UET Lahore and other engineering universities", "level": "after FSc Pre-Engineering / ICS (Class 12)", "secPerQ": 75,
+      "sections": [
+        { "name": "Mathematics", "topics": ["Algebra, functions & sequences", "Trigonometry", "Coordinate geometry & conics", "Limits, differentiation & integration", "Complex numbers, matrices & vectors", "Permutations, probability & binomial theorem"] },
+        { "name": "Physics", "topics": ["Mechanics & vectors", "Waves & optics", "Thermodynamics", "Electricity & magnetism", "Modern physics & electronics"] },
+        { "name": "Chemistry", "topics": ["Physical chemistry: moles, gases, equilibrium", "Atomic structure & bonding", "Electrochemistry & kinetics", "Inorganic chemistry", "Organic chemistry basics"] },
+        { "name": "English", "topics": ["Grammar & vocabulary", "Comprehension", "Sentence correction"] },
+        { "name": "Computer Science", "topics": ["Programming basics", "Data structures & logic", "Databases & networks"] }
+      ] },
+    { "key": "nustnet", "name": "NUST NET", "full": "NUST Entry Test (NET)", "for": "Engineering, computing, sciences & business programmes at NUST", "body": "NUST", "level": "after FSc / A-Level / equivalent", "secPerQ": 75,
+      "sections": [
+        { "name": "Mathematics", "topics": ["Algebra", "Trigonometry", "Calculus", "Coordinate geometry", "Vectors & matrices"] },
+        { "name": "Physics", "topics": ["Mechanics", "Heat & waves", "Electricity & magnetism", "Modern physics"] },
+        { "name": "Chemistry / Computer Science", "topics": ["Core chemistry concepts", "Programming & computing basics"] },
+        { "name": "English", "topics": ["Grammar", "Vocabulary", "Comprehension"] },
+        { "name": "Intelligence & Reasoning", "topics": ["Verbal reasoning", "Numerical reasoning", "Logical puzzles"] }
+      ] },
+    { "key": "fast", "name": "FAST-NUCES Test", "full": "FAST National University admission test", "for": "Computing, engineering & management programmes at FAST-NUCES", "body": "FAST-NUCES", "level": "after FSc / A-Level / equivalent", "secPerQ": 60,
+      "sections": [
+        { "name": "Advanced Mathematics", "topics": ["Algebra & functions", "Trigonometry", "Calculus", "Probability & combinatorics"] },
+        { "name": "Basic Mathematics", "topics": ["Arithmetic & percentages", "Ratios & word problems", "Geometry & mensuration"] },
+        { "name": "Analytical & Logical Reasoning", "topics": ["Series & patterns", "Logical deductions", "Puzzles"] },
+        { "name": "English", "topics": ["Grammar", "Vocabulary", "Comprehension"] }
+      ] },
+    { "key": "nat", "name": "NAT", "full": "National Aptitude Test (NTS)", "for": "University admissions in many programmes (NAT-IE, NAT-IM, NAT-ICS, NAT-IA, NAT-IGS and others)", "body": "NTS", "level": "after Intermediate / A-Level", "secPerQ": 60,
+      "sections": [
+        { "name": "Verbal", "topics": ["Vocabulary", "Analogies", "Sentence completion", "Reading comprehension"] },
+        { "name": "Quantitative", "topics": ["Arithmetic & algebra", "Geometry", "Data interpretation"] },
+        { "name": "Analytical", "topics": ["Logical reasoning", "Analytical reasoning", "Puzzles"] },
+        { "name": "Subject (as per NAT type)", "topics": ["Mathematics / Physics / Biology / Chemistry / Computer basics depending on the NAT type"] }
+      ] },
+    { "key": "gat", "name": "GAT (General)", "full": "HEC Graduate Assessment Test (General)", "for": "MS / MPhil / PhD admissions", "body": "NTS / ETC for HEC", "level": "after BS / BSc / 16 years of education", "secPerQ": 60,
+      "sections": [
+        { "name": "Quantitative", "topics": ["Arithmetic", "Algebra", "Geometry", "Data analysis"] },
+        { "name": "Analytical", "topics": ["Logical and analytical reasoning"] },
+        { "name": "Verbal", "topics": ["Vocabulary", "Analogies", "Reading comprehension", "Sentence completion"] }
+      ] },
+    { "key": "nthp", "name": "NTHP", "full": "National Talent Hunt Programme (name as given by the site owner - confirm official details)", "for": "Talent-hunt / scholarship test", "body": "As announced by the programme", "level": "Matric / Intermediate (confirm)", "secPerQ": 60, "verify": true,
+      "sections": [
+        { "name": "Mathematics", "topics": ["Arithmetic", "Algebra", "Geometry"] },
+        { "name": "English", "topics": ["Grammar", "Vocabulary", "Comprehension"] },
+        { "name": "General Science", "topics": ["Physics, chemistry & biology basics"] },
+        { "name": "Analytical & General Knowledge", "topics": ["Reasoning", "Pakistan & world knowledge"] }
+      ] },
+    { "key": "sat", "name": "SAT", "full": "SAT (College Board)", "for": "Undergraduate admission in Pakistan (LUMS, IBA, Habib and others) and abroad", "body": "College Board", "level": "Class 11-12", "secPerQ": 80,
+      "sections": [
+        { "name": "Reading & Writing", "topics": ["Reading comprehension", "Grammar & usage", "Vocabulary in context", "Rhetorical skills"] },
+        { "name": "Math", "topics": ["Algebra", "Problem solving & data analysis", "Advanced math", "Geometry & trigonometry"] }
+      ] },
+    { "key": "css", "name": "CSS (MCQ practice)", "full": "Central Superior Services (FPSC) - screening/MCQ-style practice", "for": "Civil service of Pakistan", "body": "FPSC", "level": "Bachelor's degree", "secPerQ": 50, "note": "The real CSS written exam is descriptive; this is MCQ practice for the knowledge areas only. Current-affairs questions depend on recent news - always read current news too.",
+      "sections": [
+        { "name": "General Science & Ability", "topics": ["Everyday science", "Mathematics & mental ability"] },
+        { "name": "Current Affairs", "topics": ["Pakistan & international affairs (verify with current news)"] },
+        { "name": "Pakistan Affairs", "topics": ["History of Pakistan", "Constitution & politics", "Geography & economy"] },
+        { "name": "Islamic Studies", "topics": ["Quran & Hadith", "Islamic history", "Islamic law & ethics"] },
+        { "name": "English", "topics": ["Grammar", "Vocabulary", "Precis & composition rules"] }
+      ] },
+    { "key": "ppsc", "name": "PPSC / FPSC / other Public Service Commission tests", "full": "Public Service Commission recruitment tests (PPSC, FPSC, KPPSC, SPSC, BPSC)", "for": "Government jobs", "body": "Provincial / Federal Public Service Commissions", "level": "Matric to Master's depending on the post", "secPerQ": 45,
+      "sections": [
+        { "name": "General Knowledge & Pakistan Studies", "topics": ["History", "Geography", "Constitution", "Current affairs (verify with news)"] },
+        { "name": "Islamiat", "topics": ["Basics of Islam", "Islamic history"] },
+        { "name": "English", "topics": ["Grammar", "Vocabulary", "Comprehension"] },
+        { "name": "Everyday Science & Mental Ability", "topics": ["General science", "Arithmetic & reasoning"] },
+        { "name": "Urdu", "topics": ["Grammar", "Vocabulary", "Comprehension"] }
+      ] },
+    { "key": "issb", "name": "ISSB / PMA / PAF / Navy (initial tests)", "full": "Armed forces selection - written/intelligence part practice", "for": "Commission in Pakistan Army, Navy, PAF", "body": "ISSB & service selection centres", "level": "FSc / Matric / graduate depending on the course", "secPerQ": 40, "note": "Only the written/intelligence-style MCQ part can be practised here. Psychological tests, GTO tasks, interview and medical cannot be mocked by AI - see the preparation tips instead. Non-verbal (picture) puzzles are not generated.",
+      "sections": [
+        { "name": "Verbal Intelligence", "topics": ["Analogies", "Odd one out", "Series", "Coding-decoding", "Blood relations"] },
+        { "name": "Numerical & Logical Reasoning", "topics": ["Number series", "Arithmetic reasoning", "Puzzles"] },
+        { "name": "Academic (English, Maths, Science, GK)", "topics": ["English grammar", "Basic mathematics", "General science", "Pakistan & world knowledge"] }
+      ] },
+    { "key": "cadet", "name": "Cadet College entry test", "full": "Entry test for Cadet Colleges (Class 7/8 entry)", "for": "Admission to cadet colleges", "body": "Individual cadet colleges", "level": "Class 7-8", "secPerQ": 60,
+      "sections": [
+        { "name": "English", "topics": ["Grammar", "Vocabulary", "Comprehension"] },
+        { "name": "Mathematics", "topics": ["Arithmetic", "Algebra basics", "Geometry"] },
+        { "name": "Science", "topics": ["General science"] },
+        { "name": "Urdu & Islamiat", "topics": ["Urdu grammar & comprehension", "Basic Islamiat"] },
+        { "name": "General Knowledge & IQ", "topics": ["Pakistan & world GK", "Reasoning"] }
+      ] }
+  ]
+}

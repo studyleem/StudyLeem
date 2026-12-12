@@ -3,7 +3,8 @@
  *
  * Drop a PDF into the Drive folder "StudyLeem Uploads" and, within ~5 minutes, it is:
  *   shared (anyone with link) -> described by Gemini (English + Urdu) -> saved to Firestore `materials`
- * No admin login and NO admin approval needed (uses a Firebase service account). Safe against duplicates.
+ * Uses a Firebase service account. NOTHING goes live by itself: every PDF is saved to the Firestore collection `pendingMaterials`
+ * and only appears on the website after YOU approve it in the admin panel (Approvals). Safe against duplicates.
  *
  * ───────────────────────────── HOW TO NAME THE PDF ─────────────────────────────
  *   Class-<9|10|11|12>-<Subject>-<chapter / item words>-<MATERIAL TYPE>.pdf
@@ -100,7 +101,7 @@ function diagnose() {
     if (r.code !== 200) L.push('Firestore query FAILED (' + r.code + '): ' + r.text.slice(0, 300));
     else {
       const docs = JSON.parse(r.text).filter(x => x.document);
-      L.push('Published by this script so far: ' + docs.length);
+      L.push('Items this script has put on the site so far: ' + docs.length);
       docs.forEach(x => { const f = x.document.fields; L.push('  - ' + x.document.name.split('/').pop() + ' | ' + ((f.typeLabel || f.type || {}).stringValue) + ' | class ' + (f.class || {}).stringValue + ' | ' + (f.subject || {}).stringValue + ' | ' + (f.title || {}).stringValue); });
     }
   } catch (e) { L.push('Firestore: FAILED - ' + e.message); }
@@ -170,12 +171,12 @@ function processNewFiles() {
         if (clash) Logger.log('  existing document found on the site: ' + clash);
         if (clash && info.replace) {
           const ai0 = aiText_(info);
-          updateMaterial_(clash, ai0, id);
+          updateMaterial_(clash, ai0, id, info);
           Logger.log('  existing item ' + clash + ' updated with the new PDF -> moved to Done');
           move_(file, done); p.deleteProperty(tkey); report.ok.push(`${info.typeLabel}: ${info.label} (replaced)  -  ${ai0.seoTitle}`); continue;
         }
         if (!clash && info.replace) Logger.log('  nothing to replace on the site yet - publishing as a new item');
-        if (clash && clash !== docId) { move_(file, dupes); report.dupe.push(`${name}: same item already exists on the site (${clash}). To replace it, rename the file to end with -REPLACE.pdf`); continue; }
+        if (clash && clash !== docId) { move_(file, dupes); report.dupe.push(`${name}: same item already exists on the site or is waiting for your approval (${clash}). To replace it, rename the file to end with -REPLACE.pdf`); continue; }
         if (clash === docId) { move_(file, done); continue; }
 
         const ai = aiText_(info);
@@ -195,7 +196,7 @@ function processNewFiles() {
     }
   } finally { lock.releaseLock(); }
 
-  Logger.log('Run finished: published ' + report.ok.length + ', errors ' + report.err.length + ', duplicates ' + report.dupe.length);
+  Logger.log('Run finished: sent for approval ' + report.ok.length + ', errors ' + report.err.length + ', duplicates ' + report.dupe.length);
   if (report.ok.length || report.err.length || report.dupe.length) mail_(report);
 }
 
@@ -479,10 +480,24 @@ function findExisting_(i) {
     const slug = fl.chapterSlug && fl.chapterSlug.stringValue ? fl.chapterSlug.stringValue : null;
     if (slug === i.chapterSlug) return id;
   }
+  // an identical item may already be waiting in the approval queue
+  const q = fsCall_('post', fsBase_() + ':runQuery', { structuredQuery: {
+    from: [{ collectionId: 'pendingMaterials' }],
+    where: { compositeFilter: { op: 'AND', filters: [f('class', i.cls), f('subjectSlug', i.subjectSlug), f('type', i.type), f('status', 'pending')] } },
+    limit: 300 } });
+  if (q.code === 200) for (const row of JSON.parse(q.text)) {
+    if (!row.document) continue;
+    const fl = row.document.fields || {}, id = row.document.name.split('/').pop();
+    if (fl.action && fl.action.stringValue === 'replace') continue;
+    const myBoard = (typeof CFG !== 'undefined' && CFG.BOARD) ? CFG.BOARD : 'federal';
+    if (((fl.board && fl.board.stringValue) || 'federal') !== myBoard) continue;   // another board's queue entry is not a duplicate
+    const slug = fl.chapterSlug && fl.chapterSlug.stringValue ? fl.chapterSlug.stringValue : null;
+    if (slug === i.chapterSlug) return id;
+  }
   return '';
 }
 
-/** Creates the document; never overwrites (409 = already there). */
+/** Saves the item to the APPROVAL QUEUE (pendingMaterials). It is not public until the admin approves it. 409 = already queued. */
 function createMaterial_(docId, i, ai, fileId) {
   const fields = {
     type: V_(i.type), typeLabel: V_(i.typeLabel), contentType: V_(i.contentType), title: V_(i.title), seoTitle: V_(ai.seoTitle),
@@ -490,21 +505,23 @@ function createMaterial_(docId, i, ai, fileId) {
     chapterNumber: V_(i.chapterNumber), exerciseNumber: V_(i.exerciseNumber), review: V_(!!i.review),
     chapterTitle: V_(i.kind === 'book' ? null : i.title), chapterSlug: V_(i.chapterSlug),
     coverImage: V_(thumbUrl_(fileId)), pdfLink: V_(`https://drive.google.com/file/d/${fileId}/view`),
-    description: V_(ai.description), source: V_('auto-publisher'), createdAt: V_(new Date())
+    description: V_(ai.description), source: V_('auto-publisher'), createdAt: V_(new Date()),
+    status: V_('pending'), action: V_('create'), targetId: V_(docId)
   };
-  const r = fsCall_('post', fsBase_() + '/materials?documentId=' + encodeURIComponent(docId), { fields });
+  const r = fsCall_('post', fsBase_() + '/pendingMaterials?documentId=' + encodeURIComponent(docId), { fields });
   if (r.code === 200) return 'created';
   if (r.code === 409) return 'exists';
   throw new Error('Firestore save ' + r.code + ': ' + r.text.slice(0, 250));
 }
 
-/** Replaces the PDF link, cover and descriptions of an existing item. Title and everything else stay. */
-function updateMaterial_(docId, ai, fileId) {
-  const fields = { pdfLink: V_(`https://drive.google.com/file/d/${fileId}/view`), coverImage: V_(thumbUrl_(fileId)),
-    description: V_(ai.description), seoTitle: V_(ai.seoTitle), updatedAt: V_(new Date()) };
-  const mask = Object.keys(fields).map(k => 'updateMask.fieldPaths=' + k).join('&');
-  const r = fsCall_('patch', fsBase_() + '/materials/' + encodeURIComponent(docId) + '?' + mask, { fields });
-  if (r.code !== 200) throw new Error('Firestore update ' + r.code + ': ' + r.text.slice(0, 250));
+/** A replacement PDF for an existing item also waits for approval (pendingMaterials, action = replace). */
+function updateMaterial_(docId, ai, fileId, info) {
+  const i = info || {};
+  const fields = { action: V_('replace'), replaceId: V_(docId), status: V_('pending'), source: V_('auto-publisher'), createdAt: V_(new Date()),
+    board: V_(typeof CFG !== 'undefined' && CFG.BOARD ? CFG.BOARD : 'federal'), title: V_(i.title || docId), subject: V_(i.subject || ''), class: V_(i.cls || ''), type: V_(i.type || ''), typeLabel: V_(i.typeLabel || ''),
+    pdfLink: V_(`https://drive.google.com/file/d/${fileId}/view`), coverImage: V_(thumbUrl_(fileId)), description: V_(ai.description), seoTitle: V_(ai.seoTitle) };
+  const r = fsCall_('post', fsBase_() + '/pendingMaterials?documentId=' + encodeURIComponent('rep_' + fileId), { fields });
+  if (r.code !== 200 && r.code !== 409) throw new Error('Firestore queue ' + r.code + ': ' + r.text.slice(0, 250));
 }
 
 /* ───────────────────────── e-mail report ───────────────────────── */
@@ -513,8 +530,8 @@ function mail_(rep) {
   try {
     const to = props_().getProperty('NOTIFY_EMAIL') || Session.getEffectiveUser().getEmail();
     const parts = [];
-    if (rep.ok.length)   parts.push('PUBLISHED (' + rep.ok.length + '):\n- ' + rep.ok.join('\n- '));
-    if (rep.dupe.length) parts.push('SKIPPED - already on the site (moved to "Duplicates"):\n- ' + rep.dupe.join('\n- '));
+    if (rep.ok.length)   parts.push('WAITING FOR YOUR APPROVAL (' + rep.ok.length + ') - open the admin panel > Approvals to publish them:\n- ' + rep.ok.join('\n- '));
+    if (rep.dupe.length) parts.push('SKIPPED - already on the site or already waiting for approval (moved to "Duplicates"):\n- ' + rep.dupe.join('\n- '));
     if (rep.err.length)  parts.push('NEEDS YOUR ATTENTION (moved to "Needs attention"):\n- ' + rep.err.join('\n- ') + '\n\nRename the file using the patterns and move it back to "StudyLeem Uploads".');
     MailApp.sendEmail(to, 'StudyLeem Auto-Publisher: ' + (rep.err.length ? 'action needed' : 'done'), parts.join('\n\n'));
   } catch (e) { Logger.log('Mail failed: ' + e.message); }

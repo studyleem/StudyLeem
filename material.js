@@ -26,7 +26,8 @@
   function toTitle(s) { return String(s).replace(/\b\w/g, function (c) { return c.toUpperCase(); }); }
 
   function notFound() {
-    var m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.appendChild(m);
+    // NOTE: no client-side <meta robots noindex> here. The server (api/page.js) already answers a real HTTP 404 + noindex for
+    // unknown items; adding a second robots tag in the browser could override the server's "index" for valid pages.
     document.title = 'Material not found | StudyLeem';
     $('pageH1').textContent = 'Material not found';
     $('pageSubtitle').textContent = 'This file may have been moved or removed.';

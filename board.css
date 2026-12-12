@@ -123,3 +123,28 @@ html[data-board="punjab"] { --board: var(--b-pun); --board-d: var(--b-pun-d); --
   .header-content .board-switch { margin-left: auto; margin-right: .3rem; }
   .header-content .mobile-menu-btn { flex: 0 0 auto; margin-left: 0; }
 }
+
+
+/* ───────── MOBILE HEADER FIX ─────────
+   Before: logo + "StudyLeem" + Federal/Punjab switch + menu button were all forced onto ONE line, so on phones they
+   overflowed the header and pushed the page layout out of shape.
+   Now: the header only holds logo + name + menu button. The board switch sits in a slim full-width row right under the
+   header (and again at the top of the menu), so nothing can overflow. */
+.board-strip { display: none; }
+@media (max-width: 768px) {
+  .header-content { flex-wrap: nowrap; gap: .5rem; min-height: 60px; padding: .5rem 0; }
+  .header-content > .board-switch { display: none; }
+  .header-content .logo { flex: 1 1 auto; min-width: 0; }
+  .header-content .logo a { gap: .4rem !important; min-width: 0; }
+  .header-content .logo img { height: 38px !important; width: auto !important; flex: 0 0 auto; }
+  .header-content .logo-text { font-size: 1.25rem !important; white-space: nowrap; }
+  .header-content .mobile-menu-btn { flex: 0 0 auto; margin-left: auto; }
+  .mobile-menu { top: var(--hdr-h, 64px); max-height: calc(100vh - var(--hdr-h, 64px)); overflow-y: auto; }
+  .board-strip { display: block; padding: .45rem 1rem; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+  .board-strip .board-switch-m .bs-opt { min-height: 38px; font-size: .88rem; }
+}
+@media (max-width: 360px) {
+  .header-content .logo img { height: 32px !important; }
+  .header-content .logo-text { font-size: 1.1rem !important; }
+}
+html, body { overflow-x: clip; }

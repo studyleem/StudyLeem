@@ -12,7 +12,11 @@
   var SSC = ['Physics', 'Chemistry', 'Biology', 'Mathematics', 'Computer Science', 'English', 'Urdu', 'Islamiat', 'Pakistan Studies'];
   var HSSC = SSC.concat(['Economics', 'Statistics']);
   var MIDDLE = ['Science', 'Mathematics', 'English', 'Urdu', 'Islamiat', 'Social Studies', 'Computer'];
-  var SUBJECTS = { '5': MIDDLE, '6': MIDDLE, '7': MIDDLE, '8': MIDDLE, '9': SSC, '10': SSC, '11': HSSC, '12': HSSC };
+  var PRIMARY = ['English', 'Urdu', 'Mathematics', 'General Science', 'Islamiat', 'Social Studies', 'Computer'];
+  var LANGX = ['Sindhi', 'Pashto', 'Punjabi', 'Balochi', 'Arabic'];                  // regional / extra languages, any class
+  var SUBJECTS = { '1': PRIMARY, '2': PRIMARY, '3': PRIMARY, '4': PRIMARY, '5': MIDDLE, '6': MIDDLE, '7': MIDDLE, '8': MIDDLE, '9': SSC, '10': SSC, '11': HSSC, '12': HSSC };
+  Object.keys(SUBJECTS).forEach(function (k) { SUBJECTS[k] = SUBJECTS[k].concat(LANGX); });
+  window.SL_SUBJECTS = SUBJECTS;
   var QQ = {
     Physics: ["Define Newton's second law of motion", 'Difference between distance and displacement', "State Ohm's law and its limitations", 'What is the principle of a simple pendulum?'],
     Chemistry: ['What is chemical equilibrium?', 'Define buffer solution', 'Difference between ionic and covalent bonds', "What is Le Chatelier's principle?"],
@@ -214,7 +218,7 @@
 
   function startQuiz(opts) {
     opts = opts || {};
-    if (ctx.subject === 'all') { showSetupErr('Please select a subject in the bar above first.'); qView('quizSetup'); return; }
+    if (ctx.subject === 'all' && !(window.SLPlus && SLPlus.useSources())) { showSetupErr('Please select a subject in the bar above first (or switch on "Use my papers" in the My Papers tab).'); qView('quizSetup'); return; }
     showSetupErr('');
     var payload = {
       action: 'generate', class: ctx.cls, subject: ctx.subject,
@@ -274,6 +278,7 @@
     });
     var score = results.filter(function (r) { return r.correct; }).length, pct = Math.round(score / n * 100);
     lastResult = { results: results, score: score, total: n, pct: pct, secs: secs };
+    if (window.SLProgress) SLProgress.logQuiz({ kind: 'quiz', cls: quiz.class, subject: quiz.subject, chapter: quiz.chapter, results: results, secs: secs });
     var h = LS.get('sl_quiz_hist', []); h.unshift({ cls: quiz.class, subject: quiz.subject, chapter: quiz.chapter, score: score, total: n, date: new Date().toLocaleDateString() }); LS.set('sl_quiz_hist', h.slice(0, 20));
     drawResult(); qView('quizDone');
 
@@ -397,11 +402,12 @@
   });
 
   function drawCheck(d) {
+    if (window.SLProgress) SLProgress.logPaper({ cls: ctx.cls, subject: ctx.subject, got: d.obtained, total: d.total });
     $('ckLoad').hidden = true; $('ckResult').hidden = false; $('panelCheck').scrollTop = 0;
     var pct = Math.min(100, Math.round(d.percentage)), color = pct >= 70 ? '#16a34a' : pct >= 40 ? '#f59e0b' : '#dc2626';
     var VL = { correct: 'Correct', partial: 'Partly correct', incorrect: 'Incorrect', unreadable: 'Unreadable', not_attempted: 'Not attempted' };
     var h = '<div class="lm-card"><div class="sc-top"><div class="sc-ring" style="--p:' + pct + ';--c:' + color + '"><div><strong>' + d.obtained + '</strong><span>out of ' + d.total + '</span></div></div>' +
-      '<div class="sc-meta"><h2>' + d.percentage + '% · Grade ' + esc(d.grade) + '</h2><div class="lm-note">Class ' + esc(ctx.cls) + ' · ' + esc(ctx.subject) + ' · approximate ' + BOARD.short + ' grade band</div>' +
+      '<div class="sc-meta"><h2>' + d.percentage + '% · Grade ' + esc(d.grade) + '</h2><div class="lm-note">Class ' + esc(ctx.cls) + ' · ' + esc(ctx.subject) + ' · approximate grade band</div>' +
       '<div class="sc-pills"><span class="sc-pill g">' + d.questions.filter(function (q) { return q.verdict === 'correct'; }).length + ' correct</span><span class="sc-pill o">' + d.questions.filter(function (q) { return q.verdict === 'partial'; }).length + ' partial</span><span class="sc-pill r">' + d.questions.filter(function (q) { return q.verdict === 'incorrect' || q.verdict === 'not_attempted'; }).length + ' wrong / skipped</span></div></div></div>' +
       (d.note ? '<p class="lm-note" style="margin-top:.8rem">ℹ️ ' + esc(d.note) + '</p>' : '') + '<p class="lm-note" style="margin-top:.5rem">' + esc(d.disclaimer) + '</p></div>';
     h += '<div class="lm-card"><h3>Question-wise marking</h3>' + d.questions.map(function (q) {

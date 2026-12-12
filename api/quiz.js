@@ -1,6 +1,6 @@
 // LeemAI Quiz: action "generate" builds an FBISE MCQ quiz for a class + subject (+ chapter/topic);
 // action "review" turns the finished quiz result into score feedback and a study plan.
-const { FBISE_CONTEXT, limiter, guard, callGemini, parseJson, clean, cleanClass, fbiseGrade } = require('./_lib');
+const { FBISE_CONTEXT, SOURCE_RULES, STAGE_OF, sourcePack, limiter, guard, callGemini, parseJson, clean, cleanClass, fbiseGrade } = require('./_lib');
 const limited = limiter(8);
 
 const LANGS = { en: 'English', ur: 'Urdu (Urdu script), keeping technical terms in English', roman: 'Roman Urdu (Urdu written in English letters), keeping technical terms in English' };
@@ -9,7 +9,7 @@ const LEVELS = { easy: 'easy (recall and definitions)', medium: 'medium (underst
 const GEN_SYSTEM = FBISE_CONTEXT + `
 
 QUIZ WRITER RULES
-- Write exam-quality multiple-choice questions in the style of FBISE objective papers for the given class and subject.
+- Write exam-quality multiple-choice questions in the style of the objective (MCQ) part of the student's board papers for the given class and subject.
 - Exactly 4 options per question, exactly ONE clearly correct option, plausible distractors based on common student mistakes.
 - Never use "all of the above", "none of the above" or "both A and B" (options will be shuffled).
 - Cover the chapter/topic given; if none is given, spread questions across the class syllabus of that subject. No two questions may test the same fact.
@@ -33,8 +33,9 @@ Keep strengths to max 3, weak_topics max 4, study_plan 3-5 steps.`;
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 async function generate(g, b, res) {
-  const cls = cleanClass(b.class), subject = clean(b.subject, 60);
-  if (!cls || !subject) return res.status(400).json({ detail: 'Please select a class and a subject.' });
+  const pack = sourcePack(b);                                  // the student's own sample paper / notes (optional)
+  const cls = cleanClass(b.class), subject = clean(b.subject, 60) || (pack.has ? 'My own material' : '');
+  if ((!cls || !subject) && !pack.has) return res.status(400).json({ detail: 'Please select a class and a subject (or add your own paper in My Papers).' });
   const chapter = clean(b.chapter, 140);
   const count = Math.min(20, Math.max(3, parseInt(b.count, 10) || 10));
   const level = LEVELS[b.difficulty] ? b.difficulty : 'mixed';
@@ -42,15 +43,18 @@ async function generate(g, b, res) {
   const avoid = (Array.isArray(b.avoid) ? b.avoid : []).slice(0, 30).map(x => clean(x, 90)).filter(Boolean);
 
   const prompt = `Create ${count} multiple-choice questions.
-Class: ${cls} (${({'5':'Primary','6':'Middle','7':'Middle','8':'Middle','9':'SSC','10':'SSC'})[cls] || 'HSSC'})
+${cls ? `Class: ${cls} (${STAGE_OF(cls)})` : 'Class: as suitable for the material'}
 Subject: ${subject}
-Chapter / topic: ${chapter || 'whole syllabus of this class (spread across chapters)'}
+Chapter / topic: ${chapter || (pack.has ? 'the supplied material' : 'whole syllabus of this class (spread across chapters)')}
 Difficulty: ${LEVELS[level]}
 Language of explanations: ${LANGS[lang]}
 Variation code: ${Math.random().toString(36).slice(2, 8)}
+${pack.has ? 'Build the questions ONLY from the student\'s supplied material below (its topics, facts, exercises and question styles). If it is a sample/test paper, write NEW questions in the same style and on the same topics.\n\nSTUDENT SOURCES:\n' + pack.text : ''}
 ${avoid.length ? 'Do NOT repeat these earlier questions:\n- ' + avoid.join('\n- ') : ''}`;
+  const parts = [{ text: prompt }];
+  pack.images.forEach(d => parts.push({ inlineData: { mimeType: 'image/jpeg', data: d } }));
 
-  const out = await callGemini({ key: g.key, board: g.board, system: GEN_SYSTEM, contents: [{ role: 'user', parts: [{ text: prompt }] }], json: true, maxTokens: 8192, temperature: 0.8 });
+  const out = await callGemini({ key: g.key, board: g.board, system: pack.has ? GEN_SYSTEM + SOURCE_RULES : GEN_SYSTEM, contents: [{ role: 'user', parts }], json: true, maxTokens: 8192, temperature: 0.8 });
   if (!out.ok) return res.status(502).json({ detail: out.detail });
   const data = parseJson(out.text);
   const raw = data && Array.isArray(data.questions) ? data.questions : [];
@@ -71,7 +75,7 @@ ${avoid.length ? 'Do NOT repeat these earlier questions:\n- ' + avoid.join('\n- 
   }
   if (questions.length < 3) return res.status(502).json({ detail: 'LeemAI could not build the quiz this time. Please try again.' });
   return res.status(200).json({
-    title: clean(data.title, 120) || `Class ${cls} ${subject} Quiz`,
+    title: clean(data.title, 120) || `${cls ? 'Class ' + cls + ' ' : ''}${subject} Quiz`,
     class: cls, subject, chapter, difficulty: level, questions
   });
 }
@@ -88,7 +92,7 @@ async function review(g, b, res) {
   const lang = LANGS[b.lang] ? b.lang : 'en';
 
   const lines = results.map((r, i) => `${i + 1}. [${r.topic}] ${r.q} -> ${r.correct ? 'CORRECT' : (r.skipped ? 'SKIPPED' : 'WRONG (chose: ' + r.chosen + '; right: ' + r.right + ')')}`).join('\n');
-  const prompt = `Class ${cls || '?'} ${subject}${b.chapter ? ' – ' + clean(b.chapter, 120) : ''}\nScore: ${score}/${total} (${pct}%), approx. FBISE grade ${fbiseGrade(pct)}\nTime taken: ${parseInt(b.seconds, 10) || 0} seconds\nWrite the feedback in: ${LANGS[lang]}\n\nQuestions:\n${lines}`;
+  const prompt = `Class ${cls || '?'} ${subject}${b.chapter ? ' – ' + clean(b.chapter, 120) : ''}\nScore: ${score}/${total} (${pct}%), approx. grade band ${fbiseGrade(pct)} (only mention a grade if it fits the student's board)\nTime taken: ${parseInt(b.seconds, 10) || 0} seconds\nWrite the feedback in: ${LANGS[lang]}\n\nQuestions:\n${lines}`;
 
   const out = await callGemini({ key: g.key, board: g.board, system: REVIEW_SYSTEM, contents: [{ role: 'user', parts: [{ text: prompt }] }], json: true, maxTokens: 3000, temperature: 0.5 });
   if (!out.ok) return res.status(502).json({ detail: out.detail });

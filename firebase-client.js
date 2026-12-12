@@ -97,6 +97,7 @@ function validate(m) {
   if (!m.title) e.push('title');
   if (!boardOk(m.board)) e.push('board');
   if (!['5', '6', '7', '8', '9', '10', '11', '12'].includes(String(m.class))) e.push('class');
+  if (m.board === 'punjab' && Number(m.class) < 9) e.push('class (Punjab Board material is Class 9-12 only)');
   if (!m.subject) e.push('subject');
   for (const k of ['coverImage', 'pdfLink']) if (m[k] && !/^https?:\/\//i.test(m[k])) e.push(k + ' (must be an http/https URL)');
   if (m.chapterNumber != null && Number.isNaN(m.chapterNumber)) e.push('chapterNumber');
@@ -350,5 +351,45 @@ const Settings = {
   }
 };
 
-Object.assign(window, { DB, Auth, Messages, Blog, Settings, toSlug });
+/* ── Approval queue: files sent by the Apps Script auto-publishers wait here until the admin approves them ── */
+const PEND_FIELDS = ['board', 'type', 'typeLabel', 'contentType', 'title', 'seoTitle', 'class', 'subject', 'subjectSlug', 'chapterNumber', 'exerciseNumber', 'review', 'chapterTitle', 'chapterSlug', 'coverImage', 'pdfLink', 'description'];
+const Pending = {
+  async list() {
+    try {
+      const s = await getDocs(query(collection(db, 'pendingMaterials'), limit(500)));
+      return s.docs.map(d => { const x = d.data(); return { ...x, id: d.id, class: String(x.class || ''), status: x.status || 'pending', createdAt: ms(x.createdAt) }; })
+        .sort((a, b) => b.createdAt - a.createdAt);
+    } catch (e) { throw friendly(e); }
+  },
+  async approve(id) {
+    try {
+      const ref = doc(db, 'pendingMaterials', id), snap = await getDoc(ref);
+      if (!snap.exists()) throw new Error('This item no longer exists.');
+      const p = snap.data();
+      if (p.action === 'replace') {
+        if (!p.replaceId) throw new Error('Replacement item has no target.');
+        const target = doc(db, 'materials', p.replaceId);
+        if (!(await getDoc(target)).exists()) throw new Error('The item to replace was deleted from the site. Reject this one or upload it as new.');
+        await updateDoc(target, { pdfLink: p.pdfLink || null, coverImage: p.coverImage || null, description: p.description || null, seoTitle: p.seoTitle || null, updatedAt: serverTimestamp() });
+      } else {
+        const mid = String(p.targetId || id);
+        if (!boardOk(p.board || 'federal')) throw new Error('Unknown board on this item.');
+        if ((p.board === 'punjab') && Number(p.class) < 9) throw new Error('Punjab Board material is Class 9-12 only.');
+        const target = doc(db, 'materials', mid);
+        if ((await getDoc(target)).exists()) throw new Error('An item with this id is already published.');
+        const data = {};
+        PEND_FIELDS.forEach(k => { data[k] = p[k] === undefined ? null : p[k]; });
+        data.class = String(p.class); data.board = p.board || 'federal';
+        data.source = 'auto-publisher'; data.approvedAt = serverTimestamp(); data.createdAt = p.createdAt || serverTimestamp();
+        await setDoc(target, data);
+      }
+      await deleteDoc(ref); cacheClear();
+    } catch (e) { throw (e && e.message && !/permission|network|unavailable/i.test(e.message)) ? e : friendly(e); }
+  },
+  async reject(id) { try { await updateDoc(doc(db, 'pendingMaterials', id), { status: 'rejected', rejectedAt: serverTimestamp() }); } catch (e) { throw friendly(e); } },
+  async restore(id) { try { await updateDoc(doc(db, 'pendingMaterials', id), { status: 'pending' }); } catch (e) { throw friendly(e); } },
+  async remove(id) { try { await deleteDoc(doc(db, 'pendingMaterials', id)); } catch (e) { throw friendly(e); } }
+};
+
+Object.assign(window, { DB, Auth, Messages, Blog, Settings, Pending, toSlug });
 window.dispatchEvent(new Event('firebase-ready'));

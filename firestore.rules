@@ -25,6 +25,13 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    /* ───────── pending uploads (approval queue) ─────────
+       The Google Apps Script auto-publishers (service account, bypasses rules) put new PDFs here instead of publishing them.
+       Only the admin can see, approve (copy to \"materials\"), reject or delete them. Nothing here is public. */
+    match /pendingMaterials/{pid} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
     /* ───────── blog ─────────
        Visitors can read PUBLISHED posts only (queries must filter status == 'published', as the site does).
        Admin can read drafts and write. */

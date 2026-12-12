@@ -134,6 +134,7 @@ function boardize(html, board) {
     .replace(/FBISE Federal Board/g, 'Punjab Board')
     .replace(/Federal Board/g, 'Punjab Board')
     .replace(/FBISE/g, 'Punjab Board')
+    .replace(/Class 5 to 12/g, 'Class 9 to 12').replace(/Class 5–12/g, 'Class 9–12').replace(/classes? 5 6 7 8 9 10 11 12/gi, 'class 9 10 11 12').replace(/\(5-12\)/g, '(9-12)')
     .replace(/(<a class="ql-top"[^>]*>[\s\S]*?<\/a>)<ul class="ql-links">[\s\S]*?<\/ul>/g, '$1')                       // subject lists in the cards are written for the Federal Board
     .replace(/(<nav class="ft-col" aria-label="Class \d+">[\s\S]*?<\/h3>)<ul>[\s\S]*?<\/ul>/g, '$1')
     .replace(/(<a href="\/fbise\/(?:9|10|11|12)" class="class-card">[\s\S]*?<h3>[^<]*<\/h3>\s*<p>)[^<]*(<\/p>)/g, '$1Punjab Board Notes &amp; Books$2')
@@ -245,7 +246,8 @@ function classPage(tpl, docs, c) {
 }
 
 
-function typePage(tpl, docs, type) {
+const PUN_CLASSES = ['9', '10', '11', '12'], FED_CLASSES = ['5', '6', '7', '8', '9', '10', '11', '12'];
+function typePage(tpl, docs, type, board) {
   const items = docs.filter(m => m.type === type);
   if (!items.length && type !== 'notes' && type !== 'books') return null;
   const label = items.length ? typeLabel(items[0]) : (DEFAULTS[type] || titleCase(type.replace(/-/g, ' ')));
@@ -257,7 +259,7 @@ function typePage(tpl, docs, type) {
     crumbLd([['Home', '/'], ['FBISE', '/fbise'], ['FBISE ' + label, url]])] });
   h = swap(h, '<h1 id="pageH1">FBISE Study Materials</h1>', `<h1 id="pageH1">FBISE ${esc(label)} – Class 5 to 12</h1>`);
   h = swap(h, '<p id="pageSubtitle">Select a subject to browse chapter-wise notes and books</p>', `<p id="pageSubtitle">${items.length} free ${esc(label.toLowerCase())} PDF${items.length === 1 ? '' : 's'} for Federal Board students – choose your class and subject</p>`);
-  const rows = ['5', '6', '7', '8', '9', '10', '11', '12'].map(c => {
+  const rows = (board === 'punjab' ? PUN_CLASSES : FED_CLASSES).map(c => {
     const subs = {}; items.filter(m => m.class === c).forEach(m => { (subs[m.subjectSlug] = subs[m.subjectSlug] || { name: titleCase(m.subject || m.subjectSlug), n: 0 }).n++; });
     const keys = Object.keys(subs).sort();
     if (!keys.length && +c <= 8) return '';        // classes 5-8: only shown once something is uploaded
@@ -269,13 +271,13 @@ function typePage(tpl, docs, type) {
 function sitemapPage(tpl, allDocs) {
   const a = tpl.indexOf('<div class="main-content">'), b = tpl.indexOf('<footer');
   if (a < 0 || b < 0) return null;
-  const partsFor = docs => ['5', '6', '7', '8', '9', '10', '11', '12'].map(c => {
+  const partsFor = (docs, classes) => (classes || FED_CLASSES).map(c => {
     const subs = {}; docs.filter(m => m.class === c).forEach(m => { (subs[m.subjectSlug] = subs[m.subjectSlug] || { name: titleCase(m.subject || m.subjectSlug), items: [] }).items.push(m); });
     return `<h2><a href="/fbise/${c}">Class ${c} (${STAGE[c]})</a></h2>` + Object.keys(subs).sort().map(k =>
       `<h3><a href="${hubHref(c, k)}">Class ${c} ${esc(subs[k].name)}</a></h3>` + groupTypes(subs[k].items).map(g => `<p><b>${esc(g.label)}</b></p>${list(g.items.sort(cmp))}`).join('')).join('');
   }).join('');
   const fed = allDocs.filter(m => m.board === 'federal'), pun = allDocs.filter(m => m.board === 'punjab');
-  const parts = `<h2 class="sm-board">Federal Board (FBISE)</h2>` + partsFor(fed) + (pun.length ? `<h2 class="sm-board">Punjab Board (BISE Punjab)</h2>` + boardize(partsFor(pun), 'punjab') : '');
+  const parts = `<h2 class="sm-board">Federal Board (FBISE)</h2>` + partsFor(fed) + (pun.length ? `<h2 class="sm-board">Punjab Board (BISE Punjab)</h2>` + boardize(partsFor(pun, PUN_CLASSES), 'punjab') : '');
   const main = `<div class="main-content"><div class="page-header"><div class="container"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a> <span>›</span> <span>Sitemap</span></nav><h1>StudyLeem Sitemap – All Federal Board and Punjab Board Notes, Books and Study Material</h1><p>Every free PDF on StudyLeem, by class, subject and type.</p></div></div>` +
     `<section class="section"><div class="container sp-info"><h2>Main pages</h2><p><a href="/">Home</a> · <a href="/fbise">FBISE Study Material</a> · <a href="/leemai">LeemAI AI Tutor</a> · <a href="/blog">Study Blog</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Use</a></p>${parts}</div></section></div>\n\n`;
   const h = tpl.slice(0, a) + main + tpl.slice(b);
@@ -296,10 +298,13 @@ module.exports = async (req, res) => {
     const links = await socialLinks();
     const c = String(q.class || ''), s = String(q.subject || '').toLowerCase(), type = String(q.type || '').toLowerCase(), slug = String(q.slug || '');
     let html = null, status = 200;
-    if (kind === 'hub' && /^(5|6|7|8|9|10|11|12)$/.test(c) && s) html = hubPage(tpl, docs, c, s);
+    // Punjab Board study material exists for Class 9-12 only: Class 5-8 under /punjab is a real 404
+    const punTooLow = board === 'punjab' && c && Number(c) < 9;
+    if (punTooLow) html = null;
+    else if (kind === 'hub' && /^(5|6|7|8|9|10|11|12)$/.test(c) && s) html = hubPage(tpl, docs, c, s);
     else if (kind === 'item' && /^(5|6|7|8|9|10|11|12)$/.test(c) && s && type && slug) html = itemPage(tpl, docs, c, s, type, slug);
     else if (kind === 'class' && /^(5|6|7|8|9|10|11|12)$/.test(c)) html = classPage(tpl, docs, c);
-    else if (kind === 'type' && /^[a-z0-9][a-z0-9-]{1,40}$/.test(type)) html = typePage(tpl, docs, type);
+    else if (kind === 'type' && /^[a-z0-9][a-z0-9-]{1,40}$/.test(type)) html = typePage(tpl, docs, type, board);
     else if (kind === 'board') html = tpl;                                   // the board's landing page (/punjab): the template, written for the board
     else if (kind === 'sitemap') html = sitemapPage(tpl, docs);
     if (!html) {                       // unknown class/subject/item: real 404 (not a "soft 404") with noindex

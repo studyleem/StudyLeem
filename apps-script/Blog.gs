@@ -97,7 +97,7 @@ function runBlog_(o) {
     }
     if (!post) throw new Error('Gemini could not produce a valid article after ' + BLOG.ATTEMPTS + ' attempts (' + lastErr + ')');
 
-    const status = 'published';                       // always live – no approval step
+    const status = 'draft';                           // NOT live: the post waits as a draft until you publish it in the admin panel (Blog)
     let slug = post.slug;
     if (existing.some(x => x.slug === slug)) slug = (slug.slice(0, 70) + '-' + Utilities.formatDate(new Date(), 'UTC', 'yyyyMMdd'));
     let res = blogSave_(slug, post, status);
@@ -107,7 +107,7 @@ function runBlog_(o) {
     p.setProperty('BLOG_LAST_RUN', String(Date.now()));
     p.setProperty('BLOG_CAT_IDX', String(idx + 1));
     Logger.log('Saved "' + post.title + '" as ' + status + ': ' + BLOG.SITE + '/blog/' + slug + '  (' + post.wordCount + ' words)');
-    blogMail_('New blog article published',
+    blogMail_('New blog draft waiting for your approval',
       'PUBLISHED:\n' + post.title + '\n' + BLOG.SITE + '/blog/' + slug +
       '\n\nCategory: ' + post.category + ' | ' + post.wordCount + ' words\n\n' + post.excerpt);
   } catch (e) {

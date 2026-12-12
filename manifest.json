@@ -1,7 +1,7 @@
 {
-  "name": "StudyLeem – Free FBISE Notes",
+  "name": "StudyLeem – Free Notes, Books & AI Tutor",
   "short_name": "StudyLeem",
-  "description": "Free FBISE notes, books and exercises for Federal Board Pakistan Class 5-12",
+  "description": "Free notes and books for Federal Board (Class 5-12) and Punjab Board (Class 9-12), plus the LeemAI AI tutor for every board in Pakistan",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

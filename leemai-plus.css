@@ -1,0 +1,33 @@
+/* LeemAI Plus: My Papers, Exam Prep, My Progress (uses the existing lm-* / qz-* / rv-* styles from leemai.css) */
+.pl-badge{font:600 .7rem 'Inter',sans-serif;background:#ede9fe;color:#5b21b6;border-radius:999px;padding:.15rem .6rem;vertical-align:middle;margin-left:.4rem}
+.pl-priv{background:#f0f9ff;border:1px solid #bae6fd;color:#0c4a6e;border-radius:10px;padding:.65rem .85rem;font-size:.82rem;line-height:1.55;margin:.6rem 0 1rem}
+.pl-empty{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:1.2rem;text-align:center;color:#64748b;font-size:.9rem}
+.pl-drop{border:2px dashed #93c5fd;background:#f8fbff;border-radius:14px;padding:1.3rem;text-align:center;margin-bottom:1rem;line-height:2}
+.pl-drop.on{background:#dbeafe;border-color:#2563eb}
+.pl-item{display:flex;align-items:center;justify-content:space-between;gap:.6rem;border:1px solid var(--border);border-radius:12px;padding:.5rem .7rem;margin-bottom:.5rem;background:#fff}
+.pl-item label{display:flex;align-items:center;gap:.6rem;min-width:0;flex:1;cursor:pointer}
+.pl-thumb{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--border);flex:0 0 auto}
+.pl-ico{font-size:1.5rem;flex:0 0 auto}
+.pl-nm{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere;font-size:.88rem;font-weight:600}
+.pl-nm small{font-weight:500;color:#64748b;font-size:.72rem}
+.pl-chk{display:flex;align-items:center;gap:.5rem;font-size:.88rem;margin:.5rem 0}
+.pl-big{font-size:.95rem;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:.6rem .8rem}
+.pl-out{margin-top:1rem}
+.pl-ans{background:#fff;border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;font-size:.92rem;line-height:1.7;overflow-wrap:anywhere}
+.pl-ans p{margin:.4rem 0}.pl-ans ul,.pl-ans ol{margin:.4rem 0 .4rem 1.2rem}
+.pl-h{font:700 .88rem 'Poppins',sans-serif;margin:1.1rem 0 .45rem;color:var(--text)}
+.pl-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.7rem;margin:1rem 0}
+.pl-stats div{background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:.8rem;text-align:center}
+.pl-stats strong{display:block;font:700 1.5rem 'Poppins',sans-serif;line-height:1.1}
+.pl-stats span{font-size:.72rem;color:#64748b}
+.pl-spark{display:flex;align-items:flex-end;gap:5px;height:80px;border-bottom:1px solid var(--border);padding-bottom:2px}
+.pl-spark i{flex:1;border-radius:4px 4px 0 0;min-width:6px}
+.pl-row{display:grid;grid-template-columns:minmax(90px,1.2fr) 3fr auto;gap:.6rem;align-items:center;margin-bottom:.45rem;font-size:.84rem}
+.pl-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.pl-track{height:10px;background:#e5e7eb;border-radius:6px;overflow:hidden;display:block}
+.pl-track i{display:block;height:100%;border-radius:6px}
+.pl-val{font-size:.76rem;color:#64748b;white-space:nowrap}
+.pl-weak{display:flex;justify-content:space-between;align-items:center;gap:.6rem;border:1px solid #fed7aa;background:#fff7ed;border-radius:10px;padding:.5rem .7rem;margin-bottom:.4rem;font-size:.86rem}
+.pl-weak small{color:#9a3412}
+.qz-dots button.flag{background:#fef3c7;border-color:#f59e0b}
+@media (max-width:520px){.pl-row{grid-template-columns:1fr 2fr auto}.pl-item .lm-btn{padding:.4rem .6rem}}

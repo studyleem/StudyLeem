@@ -45,7 +45,7 @@ function showDashboard() {
 
 // ── Navigation ────────────────────────────────────
 function setupNavigation() {
-  const titles = { upload:'Upload Material', manage:'Manage Materials', stats:'Statistics', messages:'Contact Messages', blog:'Blog Posts', social:'Social Links' };
+  const titles = { upload:'Upload Material', manage:'Manage Materials', stats:'Statistics', messages:'Contact Messages', approvals:'Approvals', blog:'Blog Posts', social:'Social Links' };
   document.querySelectorAll('.admin-nav-link[data-page]').forEach(link => {
     link.onclick = e => {
       e.preventDefault();
@@ -59,10 +59,12 @@ function setupNavigation() {
       if (page === 'manage')   loadMaterials();
       if (page === 'stats')    loadStats();
       if (page === 'messages') loadMessages();
+      if (page === 'approvals') loadApprovals();
       if (page === 'blog')     loadBlog();
       if (page === 'social')   loadSocial();
     };
   });
+  refreshApprovalBadge();
   document.getElementById('logoutBtn').onclick = async e => {
     e.preventDefault();
     if (confirm('Logout?')) { await Auth.logout(); location.reload(); }
@@ -523,6 +525,63 @@ window.deleteMessage = async function(id) {
     renderMessages(allMessages);
   } catch (err) { alert('Error: ' + err.message); }
 };
+
+// ── Approvals: PDFs from the Drive auto-publishers wait here until the admin approves them ─────────────
+let allPending = [];
+async function refreshApprovalBadge() {
+  try {
+    const list = await Pending.list();
+    const n = list.filter(x => x.status === 'pending').length, b = document.getElementById('approvalBadge');
+    if (b) { b.textContent = n; b.style.display = n ? 'inline-block' : 'none'; }
+  } catch (_) {}
+}
+async function loadApprovals() {
+  const body = document.getElementById('approvalsBody');
+  body.innerHTML = '<tr><td colspan="8" class="loading">Loading...</td></tr>';
+  try { allPending = await Pending.list(); } catch (e) { body.innerHTML = '<tr><td colspan="8" class="loading">' + escHtml(e.message) + '</td></tr>'; return; }
+  renderApprovals();
+  const n = allPending.filter(x => x.status === 'pending').length, b = document.getElementById('approvalBadge');
+  if (b) { b.textContent = n; b.style.display = n ? 'inline-block' : 'none'; }
+}
+function shownApprovals() { const f = document.getElementById('approvalFilter').value; return allPending.filter(x => x.status === f); }
+function renderApprovals() {
+  const body = document.getElementById('approvalsBody'), list = shownApprovals(), rejected = document.getElementById('approvalFilter').value === 'rejected';
+  document.getElementById('approveAllBtn').style.display = rejected ? 'none' : '';
+  if (!list.length) { body.innerHTML = '<tr><td colspan="8" class="loading">' + (rejected ? 'No rejected items.' : 'Nothing is waiting for approval.') + '</td></tr>'; return; }
+  body.innerHTML = list.map(p => {
+    const href = /^https?:\/\//i.test(p.pdfLink || '') ? p.pdfLink : '';
+    return '<tr><td>' + (/^https?:\/\//i.test(p.coverImage || '') ? '<img src="' + escHtml(p.coverImage) + '" alt="" style="width:36px;height:46px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:.5rem" referrerpolicy="no-referrer">' : '') +
+      '<b>' + escHtml(p.title || '') + '</b><br><small>' + escHtml(p.subject || '') + (p.seoTitle ? ' · ' + escHtml(p.seoTitle) : '') + '</small></td>' +
+      '<td>' + escHtml(p.board === 'punjab' ? 'Punjab' : 'Federal') + '</td><td>' + escHtml(p.class) + '</td><td>' + escHtml(p.typeLabel || p.type || '') + '</td>' +
+      '<td>' + (p.action === 'replace' ? '<span class="board-badge board-federal">Replace PDF</span>' : '<span class="board-badge board-punjab">New</span>') + '</td>' +
+      '<td>' + (href ? '<a href="' + escHtml(href) + '" target="_blank" rel="noopener noreferrer">Open</a>' : '—') + '</td>' +
+      '<td>' + (p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '') + '</td><td style="white-space:nowrap">' +
+      (rejected ? '<button class="btn btn-primary btn-sm" data-ap="restore" data-id="' + escHtml(p.id) + '">Restore</button> <button class="btn btn-sm" data-ap="remove" data-id="' + escHtml(p.id) + '">Delete</button>'
+                : '<button class="btn btn-primary btn-sm" data-ap="approve" data-id="' + escHtml(p.id) + '">Approve</button> <button class="btn btn-sm" data-ap="reject" data-id="' + escHtml(p.id) + '">Reject</button>') + '</td></tr>';
+  }).join('');
+}
+async function approvalAction(act, id, quiet) {
+  try {
+    if (act === 'approve') await Pending.approve(id);
+    else if (act === 'reject') await Pending.reject(id);
+    else if (act === 'restore') await Pending.restore(id);
+    else if (act === 'remove') { if (quiet !== true && !confirm('Delete this item permanently?')) return false; await Pending.remove(id); }
+    return true;
+  } catch (e) { alert('Error: ' + e.message); return false; }
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-ap]');
+  if (b) { b.disabled = true; if (await approvalAction(b.dataset.ap, b.dataset.id)) await loadApprovals(); else b.disabled = false; return; }
+  if (e.target.id === 'approveAllBtn') {
+    const list = shownApprovals(); if (!list.length) return;
+    if (!confirm('Approve and publish ' + list.length + ' item(s) now?')) return;
+    e.target.disabled = true; let ok = 0;
+    for (const p of list) { if (await approvalAction('approve', p.id)) ok++; else break; }
+    e.target.disabled = false; alert(ok + ' of ' + list.length + ' published.'); loadApprovals();
+  }
+  if (e.target.id === 'approvalsReload') loadApprovals();
+});
+document.addEventListener('change', e => { if (e.target.id === 'approvalFilter') renderApprovals(); });
 
 // ── Utilities ─────────────────────────────────────
 function escHtml(t) {

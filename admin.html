@@ -57,6 +57,7 @@
       <a href="#" class="admin-nav-link active" data-page="upload"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#upload"/></svg> Upload</a>
       <a href="#" class="admin-nav-link" data-page="manage"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#book-open"/></svg> Manage</a>
       <a href="#" class="admin-nav-link" data-page="stats"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#chart"/></svg> Stats</a>
+      <a href="#" class="admin-nav-link" data-page="approvals"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#check-circle"/></svg> Approvals <span id="approvalBadge" class="board-badge board-punjab" style="display:none;margin-left:.3rem">0</span></a>
       <a href="#" class="admin-nav-link" data-page="messages"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#mail"/></svg> Messages</a>
       <a href="#" class="admin-nav-link" data-page="blog"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#notes"/></svg> Blog</a>
       <a href="#" class="admin-nav-link" data-page="social"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#info"/></svg> Social Links</a>
@@ -226,6 +227,22 @@
             <button type="submit" class="btn btn-primary" id="socialSaveBtn">Save social links</button>
             <div id="socialStatus" class="status-message" style="margin-top:1rem;"></div>
           </form>
+        </div>
+      </div>
+
+      <!-- ── Approvals (files sent by the Drive auto-publishers wait here) ── -->
+      <div id="approvalsPage" class="admin-page">
+        <p style="margin:0 0 .8rem;color:#475569;font-size:.9rem">PDFs processed by the Google Drive auto-publishers are <b>not live</b> until you approve them here. Approve = publish on the website. Reject = keep it hidden (you can restore or delete it later).</p>
+        <div class="manage-filters">
+          <select id="approvalFilter"><option value="pending">Waiting for approval</option><option value="rejected">Rejected</option></select>
+          <button type="button" class="btn btn-primary" id="approveAllBtn">Approve all shown</button>
+          <button type="button" class="btn" id="approvalsReload">Reload</button>
+        </div>
+        <div class="table-responsive">
+          <table class="admin-table">
+            <thead><tr><th>Item</th><th>Board</th><th>Class</th><th>Type</th><th>What</th><th>PDF</th><th>Date</th><th>Actions</th></tr></thead>
+            <tbody id="approvalsBody"><tr><td colspan="8" class="loading">Loading...</td></tr></tbody>
+          </table>
         </div>
       </div>
 

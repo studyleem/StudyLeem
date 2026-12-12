@@ -130,7 +130,7 @@
       items = await DB.getBySubjectSlug(P.cls, P.subjectSlug);
     } catch (e) { $('hubList').innerHTML = '<p class="loading">Could not load materials. Please refresh.</p>'; return; }
     if (!items.length) {
-      var m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.appendChild(m);
+      // no client-side noindex (see material.js): the server already returns a real 404 for empty/unknown subjects
       $('pageH1').textContent = 'Class ' + P.cls + ' – nothing here yet';
       $('hubList').innerHTML = '<p class="loading">No material has been uploaded for this class and subject yet. <a href="' + BOARD.base + '/' + P.cls + '">See all Class ' + P.cls + ' subjects</a>.</p>';
       return;

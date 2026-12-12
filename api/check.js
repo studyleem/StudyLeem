@@ -1,16 +1,16 @@
 // LeemAI Paper Checker: the student uploads photos of their answer sheet; Gemini marks it.
 // PRIVACY: images exist only in memory during this request. They are forwarded to the Gemini API
 // and then discarded – nothing is saved to disk, a database, a bucket or the logs.
-const { FBISE_CONTEXT, limiter, guard, callGemini, parseJson, clean, cleanClass, stripDataUrl, fbiseGrade } = require('./_lib');
+const { FBISE_CONTEXT, STAGE_OF, limiter, guard, callGemini, parseJson, clean, cleanClass, stripDataUrl, fbiseGrade } = require('./_lib');
 const limited = limiter(5);
 
 const SYSTEM = FBISE_CONTEXT + `
 
 PAPER CHECKER RULES
-- You act as a fair, careful FBISE examiner. You receive photos of a student's handwritten ANSWER SHEET (and sometimes the QUESTION PAPER and/or a marking scheme).
+- You act as a fair, careful board examiner (use the student's board from the BOARD NOTE). You receive photos of a student's handwritten ANSWER SHEET (and sometimes the QUESTION PAPER and/or a marking scheme).
 - Read every page. Identify each question/part (use the student's numbering such as Q1, Q2(a), Q3(b)).
-- Award marks like an FBISE examiner: correct definition/idea = marks; stepwise marking for numericals (formula, substitution, answer with unit); partial credit for partially correct answers; deduct for wrong units, missing labels on diagrams, unbalanced equations, missing working.
-- If a marking scheme or marks per question are given, use them exactly. Otherwise use the usual FBISE weights (MCQ 1 mark, short question 2 marks, long question 4-8 marks) and make the sum of "marks_max" equal the total marks given.
+- Award marks like a board examiner: correct definition/idea = marks; stepwise marking for numericals (formula, substitution, answer with unit); partial credit for partially correct answers; deduct for wrong units, missing labels on diagrams, unbalanced equations, missing working.
+- If a marking scheme or marks per question are given, use them exactly. Otherwise use the usual board-paper weights (MCQ 1 mark, short question 2 marks, long question 4-8 marks) and make the sum of "marks_max" equal the total marks given.
 - If the question text is not visible, infer the question from the answer and say so in the feedback. If handwriting is unreadable, set verdict "unreadable", give 0 marks for that part and say so honestly. Never invent answers the student did not write.
 - Be strict but fair and consistent; do not give full marks for incomplete answers. Marks must never exceed marks_max.
 - Give for each question: what was right, what was wrong, and a short model answer (max 3 sentences or the key formula steps) so the student can learn.
@@ -41,7 +41,7 @@ module.exports = async (req, res) => {
   parts.push({ text: `STUDENT ANSWER SHEET photos follow (${imgs.length} page${imgs.length > 1 ? 's' : ''}):` });
   imgs.forEach((d, i) => { parts.push({ text: `Answer sheet page ${i + 1}:` }); parts.push({ inlineData: { mimeType: 'image/jpeg', data: d } }); });
   parts.push({ text: `Check this paper.
-Class: ${cls} (${({'5':'Primary','6':'Middle','7':'Middle','8':'Middle','9':'SSC','10':'SSC'})[cls] || 'HSSC'})
+Class: ${cls} (${STAGE_OF(cls)})
 Subject: ${subject}
 Total marks of the paper: ${totalMarks}
 Marking strictness: ${strict}

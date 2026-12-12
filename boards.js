@@ -20,13 +20,15 @@
       key: 'federal', slug: 'fbise', base: '/fbise', short: 'FBISE', name: 'Federal Board',
       alt: 'Federal Board (FBISE)', long: 'Federal Board of Intermediate and Secondary Education (FBISE), Islamabad',
       city: 'Islamabad', color: '#2563eb', dark: '#1d4ed8', soft: '#dbeafe',
+      classes: [5, 6, 7, 8, 9, 10, 11, 12], range: '5 to 12',      // study material (notes, books, PDFs) exists for these classes
       stages: { '5': 'Primary', '6': 'Middle', '7': 'Middle', '8': 'Middle', '9': 'SSC Part 1', '10': 'SSC Part 2', '11': 'HSSC Part 1', '12': 'HSSC Part 2' }
     },
     punjab: {
       key: 'punjab', slug: 'punjab', base: '/punjab', short: 'Punjab Board', name: 'Punjab Board',
       alt: 'Punjab Board (BISE Punjab)', long: 'Punjab Boards of Intermediate and Secondary Education (BISE Punjab), Lahore',
       city: 'Lahore', color: '#059669', dark: '#047857', soft: '#d1fae5',
-      stages: { '5': 'Primary', '6': 'Middle', '7': 'Middle', '8': 'Middle', '9': 'Matric Part 1', '10': 'Matric Part 2', '11': 'Intermediate Part 1', '12': 'Intermediate Part 2' }
+      classes: [9, 10, 11, 12], range: '9 to 12',                    // Punjab Board study material: Class 9-12 only
+      stages: { '9': 'Matric Part 1', '10': 'Matric Part 2', '11': 'Intermediate Part 1', '12': 'Intermediate Part 2' }
     }
   };
   var ORDER = ['federal', 'punjab'];
@@ -123,6 +125,24 @@
       mm.insertBefore(w2.firstChild, mm.firstChild);
     }
     repoint(document.body);                                  // every static link on the page follows the current board
+    if (current.key === 'punjab') {                          // Punjab Board material is Class 9-12 only: drop the Class 5-8 cards / links
+      var low = document.querySelectorAll('a[href^="/punjab/5"],a[href^="/punjab/6"],a[href^="/punjab/7"],a[href^="/punjab/8"]');
+      for (var lw = 0; lw < low.length; lw++) {
+        var hh = low[lw].getAttribute('href');
+        if (!/^\/punjab\/[5-8](?:[\/?#]|$)/.test(hh)) continue;
+        var holder = low[lw].closest('.class-card,.ql-card,.ft-col,li') || low[lw];
+        if (holder.parentNode) holder.parentNode.removeChild(holder);
+      }
+    }
+    // phones: the board switch lives in its own slim row under the header (the header only holds logo + menu button)
+    var hdr = document.querySelector('header.header');
+    if (hdr && !document.querySelector('.board-strip') && !document.getElementById('boardPick')) {
+      var strip0 = document.createElement('div'); strip0.className = 'board-strip';
+      strip0.innerHTML = switcherHTML('board-switch-m');
+      hdr.parentNode.insertBefore(strip0, hdr.nextSibling);
+    }
+    var setHdr = function () { if (hdr) document.documentElement.style.setProperty('--hdr-h', hdr.offsetHeight + 'px'); };
+    setHdr(); window.addEventListener('resize', setHdr); window.addEventListener('load', setHdr);
     var ft = document.querySelector('footer');
     // footer: subject lists are written for the Federal Board; other boards show their own live pages instead
     if (ft && current.key !== 'federal') {

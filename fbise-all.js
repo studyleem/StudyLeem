@@ -9,8 +9,8 @@
 
   function setMeta() {
     const $ = id => document.getElementById(id);
-    const title = `${BOARD.short} ${T} Class 5 to 12 \u2013 Free PDF | StudyLeem`;
-    const desc = `Free ${BOARD.short} ${T.toLowerCase()} for Class 5 to 12 ${BOARD.name} Pakistan. Browse every subject by class.`;
+    const title = `${BOARD.short} ${T} Class ${BOARD.range || '5 to 12'} \u2013 Free PDF | StudyLeem`;
+    const desc = `Free ${BOARD.short} ${T.toLowerCase()} for Class ${BOARD.range || '5 to 12'} ${BOARD.name} Pakistan. Browse every subject by class.`;
     const keys = `${BOARD.short} ${T.toLowerCase()}, ${BOARD.name} ${T.toLowerCase()} PDF, class 5 6 7 8 9 10 11 12 ${T.toLowerCase()}`;
     try {
       if ($('pageTitle')) $('pageTitle').textContent = title;
@@ -20,10 +20,10 @@
       if (window.SEO) SEO.apply({
         title, description: desc, keywords: keys, canonical: `${BOARD.base}/${type}`,
         breadcrumbs: [{ name: 'Home', url: '/' }, { name: '' + BOARD.short + '', url: '${BOARD.base}' }, { name: `${BOARD.short} ${T}`, url: `${BOARD.base}/${type}` }],
-        jsonld: [{ '@type': 'CollectionPage', name: `${BOARD.short} ${T} for Class 5 to 12`, url: `https://studyleem.vercel.app${BOARD.base}/${type}`, isPartOf: { '@type': 'WebSite', name: 'StudyLeem', url: 'https://studyleem.vercel.app' }, inLanguage: 'en' }]
+        jsonld: [{ '@type': 'CollectionPage', name: `${BOARD.short} ${T} for Class ${BOARD.range || '5 to 12'}`, url: `https://studyleem.vercel.app${BOARD.base}/${type}`, isPartOf: { '@type': 'WebSite', name: 'StudyLeem', url: 'https://studyleem.vercel.app' }, inLanguage: 'en' }]
       });
     } catch (e) { console.warn('meta update skipped', e); }          // a meta problem must never stop the cards from loading
-    if ($('pageH1')) $('pageH1').textContent = `${BOARD.short} ${T} \u2013 Class 5 to 12`;
+    if ($('pageH1')) $('pageH1').textContent = `${BOARD.short} ${T} \u2013 Class ${BOARD.range || '5 to 12'}`;
     if ($('pageSubtitle')) $('pageSubtitle').textContent = `Every subject we have uploaded, class by class. Open "Click More" to see the full list for a class.`;
     if ($('breadClass')) $('breadClass').textContent = T;
     if ($('typeSwitcher')) drawSwitcher(typeList);
@@ -44,7 +44,7 @@
       setMeta();
       const all = everything.filter(m => m.type === type);
       let html = '';
-      ['5', '6', '7', '8', '9', '10', '11', '12'].forEach(cls => {
+      (BOARD.classes || [5, 6, 7, 8, 9, 10, 11, 12]).map(String).forEach(cls => {
         const map = {};
         all.filter(m => String(m.class) === cls).forEach(m => {              // newest first
           const slug = m.subjectSlug || toSlug(m.subject || '');

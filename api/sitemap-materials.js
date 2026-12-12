@@ -38,6 +38,7 @@ module.exports = async (req, res) => {
       const B = val(f.board) === 'punjab' ? '/punjab' : '/fbise';           // documents saved before boards existed are Federal Board
       const cls = String(val(f.class) || '');
       if (!['5', '6', '7', '8', '9', '10', '11', '12'].includes(cls)) continue;
+      if (B === '/punjab' && Number(cls) < 9) continue;                  // Punjab Board material exists for Class 9-12 only
       const subject = val(f.subject), slug = val(f.subjectSlug) || toSlug(subject);
       if (!slug) continue;
       const created = val(f.createdAt); const lastmod = created ? String(created).slice(0, 10) : '';
