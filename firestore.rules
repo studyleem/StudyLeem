@@ -32,6 +32,13 @@ service cloud.firestore {
       allow read, create, update, delete: if isAdmin();
     }
 
+    /* ───────── file-name approvals (Name Approvals tab) ─────────
+       The Drive scripts (service account, bypasses rules) put a suggested name + page-1 preview here. Only the admin can see, edit,
+       approve or reject. Nothing here is public. */
+    match /renameQueue/{qid} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
     /* ───────── blog ─────────
        Visitors can read PUBLISHED posts only (queries must filter status == 'published', as the site does).
        Admin can read drafts and write. */

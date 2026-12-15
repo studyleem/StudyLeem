@@ -29,7 +29,7 @@ A name that cannot be understood goes to "Needs attention" and you get an e-mail
 Test a name any time: Apps Script -> run `testName('your-file-name.pdf')` and read the log. `previewNames()` checks every PDF in the upload folder.
 
 ## Publishing
-Materials (Apps Script) and blog posts (Blog.gs) are saved straight to Firebase – no admin approval. 
+Materials (Apps Script) and blog posts (Blog.gs) are saved straight to Firebase. The only approval is the FILE NAME, which you approve (or edit) in the admin panel > Name Approvals before the PDF is renamed and rebranded. 
 
 ## Page layout and URLs (v3)
 | URL | Page |

@@ -45,7 +45,7 @@ function showDashboard() {
 
 // ── Navigation ────────────────────────────────────
 function setupNavigation() {
-  const titles = { upload:'Upload Material', manage:'Manage Materials', stats:'Statistics', messages:'Contact Messages', approvals:'Approvals', blog:'Blog Posts', social:'Social Links' };
+  const titles = { upload:'Upload Material', manage:'Manage Materials', stats:'Statistics', messages:'Contact Messages', approvals:'Old approvals', rename:'Name Approvals', blog:'Blog Posts', social:'Social Links' };
   document.querySelectorAll('.admin-nav-link[data-page]').forEach(link => {
     link.onclick = e => {
       e.preventDefault();
@@ -60,6 +60,7 @@ function setupNavigation() {
       if (page === 'stats')    loadStats();
       if (page === 'messages') loadMessages();
       if (page === 'approvals') loadApprovals();
+      if (page === 'rename')   loadRename();
       if (page === 'blog')     loadBlog();
       if (page === 'social')   loadSocial();
     };
@@ -533,7 +534,9 @@ async function refreshApprovalBadge() {
     const list = await Pending.list();
     const n = list.filter(x => x.status === 'pending').length, b = document.getElementById('approvalBadge');
     if (b) { b.textContent = n; b.style.display = n ? 'inline-block' : 'none'; }
+    const lg = document.getElementById('legacyApprovalsLink'); if (lg) lg.style.display = list.length ? '' : 'none';      // the old tab only shows while it still holds items
   } catch (_) {}
+  refreshRenameBadge();
 }
 async function loadApprovals() {
   const body = document.getElementById('approvalsBody');
@@ -582,6 +585,185 @@ document.addEventListener('click', async e => {
   if (e.target.id === 'approvalsReload') loadApprovals();
 });
 document.addEventListener('change', e => { if (e.target.id === 'approvalFilter') renderApprovals(); });
+
+// ── Name Approvals: the Drive scripts suggest a file name; the admin approves / edits it BEFORE rename + rebrand ─────────────
+/* ---- name check: a faithful port of parseName_ in AutoPublisher.gs / script_check in the rebrander.
+        Would the Auto-Publisher accept this file name?  ->  { ok:true, info:{...} }  or  { ok:false, reason:'...' } ---- */
+var NC_SMALL = { of: 1, and: 1, the: 1, 'in': 1, to: 1, a: 1, an: 1, 'for': 1, on: 1 };
+function ncTc(text) {
+  return String(text || '').split(/\s+/).filter(Boolean).map(function (w, i) {
+    if (w.length <= 4 && w === w.toUpperCase() && /[A-Z]/.test(w)) return w;
+    var low = w.toLowerCase();
+    return (i > 0 && NC_SMALL[low]) ? low : low.charAt(0).toUpperCase() + low.slice(1);
+  }).join(' ');
+}
+var NC_TYPES = {
+  'notes': ['Notes', ['notes', 'note', 'chapter notes', 'chapter note', '\u0646\u0648\u0679\u0633', '\u0646\u0648\u0679']],
+  'books': ['Books', ['books', 'book', 'textbooks', 'textbook', 'text books', 'text book', '\u06a9\u062a\u0627\u0628', '\u06a9\u062a\u0628']],
+  'exercises': ['Exercises', ['main exercises', 'main exercise', 'solved exercises', 'solved exercise', 'exercise solutions', 'exercise solution', 'exercises', 'exercise', '\u0645\u0634\u0642', '\u0645\u0634\u0642\u06cc\u06ba']],
+  'review-exercises': ['Review Exercises', ['review exercises', 'review exercise', 'review ex', 'review', '\u0646\u0638\u0631\u062b\u0627\u0646\u06cc \u0645\u0634\u0642', '\u062c\u0627\u0626\u0632\u06c1 \u0645\u0634\u0642']],
+  'mcqs-explanation': ['MCQs Explanation', ['mcqs explanations', 'mcqs explanation', 'mcq explanations', 'mcq explanation', 'mcqs with explanation', 'mcqs solution', 'mcq solution', 'mcqs', 'mcq']],
+  'past-papers': ['Past Papers', ['past papers', 'past paper', 'pastpapers', 'pastpaper', 'old papers', 'old paper']]
+};
+var NC_SUBJECTS = {
+  'Physics': ['physics', '\u0637\u0628\u06cc\u0639\u06cc\u0627\u062a', '\u0641\u0632\u06a9\u0633'],
+  'Chemistry': ['chemistry', '\u06a9\u06cc\u0645\u06cc\u0627'], 'Biology': ['biology', '\u062d\u06cc\u0627\u062a\u06cc\u0627\u062a'],
+  'Mathematics': ['mathematics', 'maths', 'math', '\u0631\u06cc\u0627\u0636\u06cc'],
+  'Computer Science': ['computer science', 'computer studies', 'computer', '\u06a9\u0645\u067e\u06cc\u0648\u0679\u0631 \u0633\u0627\u0626\u0646\u0633', '\u06a9\u0645\u067e\u06cc\u0648\u0679\u0631'],
+  'English': ['english', '\u0627\u0646\u06af\u0631\u06cc\u0632\u06cc'], 'Urdu': ['urdu', '\u0627\u0631\u062f\u0648'],
+  'Islamiat': ['islamiat', 'islamiyat', 'islamic studies', '\u0627\u0633\u0644\u0627\u0645\u06cc\u0627\u062a'],
+  'Pakistan Studies': ['pakistan studies', 'pak studies', '\u0645\u0637\u0627\u0644\u0639\u06c1 \u067e\u0627\u06a9\u0633\u062a\u0627\u0646'],
+  'Economics': ['economics', '\u0645\u0639\u0627\u0634\u06cc\u0627\u062a'], 'Statistics': ['statistics', '\u0634\u0645\u0627\u0631\u06cc\u0627\u062a'],
+  'Education': ['education', '\u062a\u0639\u0644\u06cc\u0645'], 'Civics': ['civics', '\u0634\u06c1\u0631\u06cc\u062a']
+};
+var NC_TYPE_LOOKUP = [], NC_SUBJ_LOOKUP = [];
+Object.keys(NC_TYPES).forEach(function (sl) { NC_TYPES[sl][1].forEach(function (w) { NC_TYPE_LOOKUP.push({ slug: sl, label: NC_TYPES[sl][0], tk: w.split(' '), key: w }); }); });
+Object.keys(NC_SUBJECTS).forEach(function (nm) { NC_SUBJECTS[nm].forEach(function (w) { NC_SUBJ_LOOKUP.push({ name: nm, tk: w.split(' ') }); }); });
+NC_TYPE_LOOKUP.sort(function (a, b) { return b.tk.length - a.tk.length; });
+NC_SUBJ_LOOKUP.sort(function (a, b) { return b.tk.length - a.tk.length; });
+function ncNorm(x) { return String(x).replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function ncSlug(x) { x = String(x || '').toLowerCase().replace(/\s+/g, '-'); return x.replace(/[^a-z0-9\-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, ''); }
+function ncEq(a, b) { for (var i = 0; i < b.length; i++) { if (i >= a.length || String(a[i]).toLowerCase() !== b[i]) return false; } return true; }
+function nameCheck(fileName) {
+  var s = String(fileName || '').replace(/\.pdf$/i, '').trim();
+  if (/[\s_-]+replace$/i.test(s)) s = s.replace(/[\s_-]+replace$/i, '');
+  var typ = null, br = /[\[(]\s*([^\])]+?)\s*[\])]\s*$/.exec(s);
+  if (br) {
+    var n = ncNorm(br[1]).toLowerCase(), hit = null;
+    for (var q = 0; q < NC_TYPE_LOOKUP.length; q++) { if (NC_TYPE_LOOKUP[q].key === n) { hit = NC_TYPE_LOOKUP[q]; break; } }
+    var sg = ncSlug(n);
+    if (hit) typ = { slug: hit.slug, label: hit.label };
+    else if (n && sg.length >= 2 && sg.length <= 41) typ = { slug: sg, label: ncTc(n) };
+    else return { ok: false, reason: 'the type in [brackets] must use English letters or numbers' };
+    s = s.slice(0, br.index);
+  }
+  var tokens = ncNorm(s).split(' ').filter(Boolean);
+  if (!typ) {
+    for (var k = 0; k < NC_TYPE_LOOKUP.length; k++) {
+      var t = NC_TYPE_LOOKUP[k];
+      if (tokens.length > t.tk.length + 2 && ncEq(tokens.slice(tokens.length - t.tk.length), t.tk)) { typ = { slug: t.slug, label: t.label }; tokens = tokens.slice(0, tokens.length - t.tk.length); break; }
+    }
+  }
+  if (tokens.length < 3) return { ok: false, reason: 'the name is too short' };
+  var m = /^(?:class|\u06a9\u0644\u0627\u0633)\s*(1[0-2]|[5-9])\s+(.+)$/i.exec(tokens.join(' '));
+  if (!m) return { ok: false, reason: 'the name must start with Class-5 ... Class-12' };
+  var rest = m[2].split(' ').filter(Boolean), sh = null;
+  for (var j = 0; j < NC_SUBJ_LOOKUP.length; j++) { var x = NC_SUBJ_LOOKUP[j]; if (rest.length >= x.tk.length && ncEq(rest, x.tk)) { sh = x; break; } }
+  var subject, after;
+  if (sh) { subject = sh.name; after = rest.slice(sh.tk.length); }
+  else {
+    var pat = /^(?:ch(?:apter)?|\u0628\u0627\u0628)[0-9]*$|^(?:ex(?:ercise)?|\u0645\u0634\u0642)[0-9]*$|^review$/i, mk = -1;
+    for (var i2 = 1; i2 < rest.length; i2++) { if (pat.test(rest[i2])) { mk = i2; break; } }
+    var sub = mk > 0 ? rest.slice(0, mk) : [rest[0]];
+    subject = ncTc(sub.join(' ')); after = rest.slice(sub.length);
+    if (!/[A-Za-z]/.test(subject)) return { ok: false, reason: 'the subject "' + subject + '" is not recognised (use an English subject name)' };
+  }
+  if (!ncSlug(subject)) return { ok: false, reason: 'the subject cannot become a web address' };
+  var item = after.join(' ');
+  var marker = /^(?:review|\u0646\u0638\u0631\u062b\u0627\u0646\u06cc|\u062c\u0627\u0626\u0632\u06c1)(?:\s+(?:ex(?:ercise)?|\u0645\u0634\u0642))?\s*[0-9]+(?:\s+.+)?$/i.test(item)
+    || /^(?:ex(?:ercise)?|\u0645\u0634\u0642)\s*[0-9]+\.[0-9]+(?:\s+.+)?$/i.test(item)
+    || /^(?:ch(?:apter)?|\u0628\u0627\u0628)\s*[0-9]+(?:\s+.+)?$/i.test(item);
+  if (!typ && !marker) return { ok: false, reason: 'no material type and no Ch / Ex / Review marker' };
+  return { ok: true, info: { cls: m[1], subject: subject, type: typ ? typ.label : 'Notes', item: item } };
+}
+
+let allRename = [];
+async function refreshRenameBadge() {
+  try {
+    const list = await NameQueue.list(), n = list.filter(x => x.status === 'suggested').length, b = document.getElementById('renameBadge');
+    if (b) { b.textContent = n; b.style.display = n ? 'inline-block' : 'none'; }
+  } catch (_) {}
+}
+function rqStyle() {
+  if (document.getElementById('rqStyle')) return;
+  const st = document.createElement('style'); st.id = 'rqStyle';
+  st.textContent = '.rq-card{display:flex;gap:1rem;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:.9rem;margin-bottom:.9rem;flex-wrap:wrap}' +
+    '.rq-thumb{width:190px;max-width:100%;border-radius:8px;border:1px solid #e2e8f0;background:#f1f5f9;align-self:flex-start;cursor:zoom-in}' +
+    '.rq-thumb.rq-big{width:min(520px,100%);cursor:zoom-out}' +
+    '.rq-body{flex:1;min-width:240px}.rq-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:#64748b;margin:.5rem 0 .15rem}' +
+    '.rq-old{font-size:.85rem;color:#334155;word-break:break-all}.rq-name{width:100%;box-sizing:border-box;padding:.55rem .65rem;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:.92rem}' +
+    '.rq-check{font-size:.8rem;margin:.3rem 0}.rq-ok{color:#15803d}.rq-bad{color:#b91c1c}.rq-note{font-size:.78rem;color:#64748b;margin:.3rem 0}.rq-actions{margin-top:.5rem;display:flex;gap:.5rem;flex-wrap:wrap}';
+  document.head.appendChild(st);
+}
+async function loadRename() {
+  rqStyle();
+  const box = document.getElementById('rqList');
+  box.innerHTML = '<p class="loading">Loading...</p>';
+  try { allRename = await NameQueue.list(); } catch (e) { box.innerHTML = '<p class="loading">' + escHtml(e.message) + '</p>'; return; }
+  renderRename(); refreshRenameBadge();
+}
+function shownRename() {
+  const f = document.getElementById('rqFilter').value, b = document.getElementById('rqBoard').value;
+  return allRename.filter(x => x.status === f && (!b || (x.board || 'federal') === b));
+}
+// board rule kept from the old approval step: Punjab Board material is Class 9-12 only
+function nameCheckBoard(name, board) {
+  const c = nameCheck(name);
+  if (c.ok && board === 'punjab' && Number(c.info.cls) < 9) return { ok: false, reason: 'Punjab Board material is Class 9-12 only' };
+  return c;
+}
+function rqCheckHtml(name, board) {
+  const c = nameCheckBoard(name, board);
+  if (!c.ok) return '<span class="rq-bad">✗ The publisher would not accept this name: ' + escHtml(c.reason) + '</span>';
+  return '<span class="rq-ok">✓ OK — Class ' + escHtml(c.info.cls) + ' · ' + escHtml(c.info.subject) + ' · ' + escHtml(c.info.type) + (c.info.item ? ' · ' + escHtml(c.info.item) : '') + '</span>';
+}
+function renderRename() {
+  const box = document.getElementById('rqList'), list = shownRename(), f = document.getElementById('rqFilter').value;
+  document.getElementById('rqApproveAll').style.display = f === 'suggested' ? '' : 'none';
+  if (!list.length) { box.innerHTML = '<p class="loading">Nothing here.</p>'; return; }
+  box.innerHTML = list.map(p => {
+    const thumb = /^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(p.thumb || '') ? '<img class="rq-thumb" alt="Page 1 preview" src="' + p.thumb + '">' : '<div class="rq-thumb" style="height:150px;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:.8rem;text-align:center">No preview yet</div>';
+    const editable = p.status === 'suggested' || p.status === 'error';
+    const shown = p.finalName || p.suggestedName || '';
+    const acts = f === 'suggested' || f === 'error'
+      ? '<button class="btn btn-primary btn-sm" data-rq="approve" data-id="' + escHtml(p.id) + '">Approve</button> <button class="btn btn-sm" data-rq="reject" data-id="' + escHtml(p.id) + '">Reject</button>'
+      : f === 'rejected' ? '<button class="btn btn-primary btn-sm" data-rq="restore" data-id="' + escHtml(p.id) + '">Restore</button> <button class="btn btn-sm" data-rq="remove" data-id="' + escHtml(p.id) + '">Delete</button>'
+      : f === 'approved' ? '<button class="btn btn-sm" data-rq="restore" data-id="' + escHtml(p.id) + '">Back to waiting</button>' : '';
+    return '<div class="rq-card" data-card="' + escHtml(p.id) + '">' + thumb + '<div class="rq-body">' +
+      '<span class="board-badge ' + (p.board === 'punjab' ? 'board-punjab' : 'board-federal') + '">' + (p.board === 'punjab' ? 'Punjab' : 'Federal') + '</span> <small>' + escHtml(p.folderPath || '') + '</small>' +
+      '<div class="rq-label">Old name</div><div class="rq-old">' + escHtml(p.oldName || '') + '</div>' +
+      '<div class="rq-label">' + (editable ? 'Suggested name — edit if needed' : 'Name') + '</div>' +
+      '<input class="rq-name" type="text" value="' + escHtml(shown) + '"' + (editable ? '' : ' readonly') + ' spellcheck="false">' +
+      '<div class="rq-check">' + (editable ? rqCheckHtml(shown, p.board) : '') + '</div>' +
+      (p.notes ? '<div class="rq-note">' + escHtml(p.notes) + '</div>' : '') +
+      (p.error ? '<div class="rq-note rq-bad">' + escHtml(p.error) + '</div>' : '') +
+      '<div class="rq-actions">' + acts + '</div></div></div>';
+  }).join('');
+}
+async function rqApprove(id) {
+  const card = document.querySelector('[data-card="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
+  const name = card ? card.querySelector('.rq-name').value.trim() : '';
+  const rec = allRename.find(x => x.id === id) || {};
+  const c = nameCheckBoard(name, rec.board);
+  if (!c.ok) { alert('Cannot approve yet: ' + c.reason); return false; }
+  try { await NameQueue.approve(id, name); return true; } catch (e) { alert('Error: ' + e.message); return false; }
+}
+document.addEventListener('click', async e => {
+  const t = e.target;
+  if (t.classList && t.classList.contains('rq-thumb') && t.tagName === 'IMG') { t.classList.toggle('rq-big'); return; }
+  const b = t.closest && t.closest('[data-rq]');
+  if (b) {
+    b.disabled = true; let ok = false; const act = b.dataset.rq, id = b.dataset.id;
+    try {
+      if (act === 'approve') ok = await rqApprove(id);
+      else if (act === 'reject') { await NameQueue.reject(id); ok = true; }
+      else if (act === 'restore') { await NameQueue.restore(id); ok = true; }
+      else if (act === 'remove') { if (confirm('Delete this item permanently?')) { await NameQueue.remove(id); ok = true; } }
+    } catch (err) { alert('Error: ' + err.message); }
+    if (ok) await loadRename(); else b.disabled = false;
+    return;
+  }
+  if (t.id === 'rqApproveAll') {
+    const list = shownRename().filter(x => x.status === 'suggested'); if (!list.length) return;
+    if (!confirm('Approve ' + list.length + ' name(s) exactly as shown in the boxes? Names the publisher would not accept are skipped.')) return;
+    t.disabled = true; let ok = 0, skipped = 0;
+    for (const p of list) { const name = (document.querySelector('[data-card="' + (window.CSS && CSS.escape ? CSS.escape(p.id) : p.id) + '"] .rq-name') || {}).value || ''; if (!nameCheckBoard(name, p.board).ok) { skipped++; continue; } try { await NameQueue.approve(p.id, name.trim()); ok++; } catch (err) { alert('Error: ' + err.message); break; } }
+    t.disabled = false; alert(ok + ' approved' + (skipped ? ', ' + skipped + ' skipped (fix the name first)' : '') + '.'); loadRename();
+  }
+  if (t.id === 'rqReload') loadRename();
+});
+document.addEventListener('change', e => { if (e.target.id === 'rqFilter' || e.target.id === 'rqBoard') renderRename(); });
+document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('rq-name')) { const card = e.target.closest('.rq-card'), c = card.querySelector('.rq-check'), rec = allRename.find(x => x.id === card.dataset.card) || {}; if (c) c.innerHTML = rqCheckHtml(e.target.value, rec.board); } });
 
 // ── Utilities ─────────────────────────────────────
 function escHtml(t) {

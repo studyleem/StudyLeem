@@ -57,7 +57,8 @@
       <a href="#" class="admin-nav-link active" data-page="upload"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#upload"/></svg> Upload</a>
       <a href="#" class="admin-nav-link" data-page="manage"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#book-open"/></svg> Manage</a>
       <a href="#" class="admin-nav-link" data-page="stats"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#chart"/></svg> Stats</a>
-      <a href="#" class="admin-nav-link" data-page="approvals"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#check-circle"/></svg> Approvals <span id="approvalBadge" class="board-badge board-punjab" style="display:none;margin-left:.3rem">0</span></a>
+      <a href="#" class="admin-nav-link" data-page="rename"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#check-circle"/></svg> Name Approvals <span id="renameBadge" class="board-badge board-punjab" style="display:none;margin-left:.3rem">0</span></a>
+      <a href="#" class="admin-nav-link" id="legacyApprovalsLink" style="display:none" data-page="approvals"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#check-circle"/></svg> Old approvals <span id="approvalBadge" class="board-badge board-punjab" style="display:none;margin-left:.3rem">0</span></a>
       <a href="#" class="admin-nav-link" data-page="messages"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#mail"/></svg> Messages</a>
       <a href="#" class="admin-nav-link" data-page="blog"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#notes"/></svg> Blog</a>
       <a href="#" class="admin-nav-link" data-page="social"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#info"/></svg> Social Links</a>
@@ -228,6 +229,18 @@
             <div id="socialStatus" class="status-message" style="margin-top:1rem;"></div>
           </form>
         </div>
+      </div>
+
+      <!-- ── Name Approvals (the Drive scripts suggest a file name; you approve or edit it BEFORE rename + rebrand) ── -->
+      <div id="renamePage" class="admin-page">
+        <p style="margin:0 0 .8rem;color:#475569;font-size:.9rem">The Drive script reads the first pages of every new PDF and <b>suggests a name</b>. Check it against the page-1 preview, <b>edit it if needed</b>, then press Approve. Approved PDFs are renamed in their folder and, about 12 hours later, rebranded and published automatically. Reject = leave the PDF untouched.</p>
+        <div class="manage-filters">
+          <select id="rqFilter"><option value="suggested">Waiting for approval</option><option value="approved">Approved (waiting to be renamed)</option><option value="renamed">Renamed (waiting for rebrand)</option><option value="done">Rebranded and published</option><option value="rejected">Rejected</option><option value="error">Needs attention</option></select>
+          <select id="rqBoard"><option value="">Both boards</option><option value="federal">Federal</option><option value="punjab">Punjab</option></select>
+          <button type="button" class="btn btn-primary" id="rqApproveAll">Approve all shown</button>
+          <button type="button" class="btn" id="rqReload">Reload</button>
+        </div>
+        <div id="rqList"><p class="loading">Loading...</p></div>
       </div>
 
       <!-- ── Approvals (files sent by the Drive auto-publishers wait here) ── -->

@@ -391,5 +391,25 @@ const Pending = {
   async remove(id) { try { await deleteDoc(doc(db, 'pendingMaterials', id)); } catch (e) { throw friendly(e); } }
 };
 
-Object.assign(window, { DB, Auth, Messages, Blog, Settings, Pending, toSlug });
+/* ── Name approvals: the Drive scripts suggest a file name + page-1 preview (collection renameQueue); the admin approves or edits it
+      BEFORE the PDF is renamed and rebranded. Status: suggested -> approved -> renamed -> done  (or rejected / error). ── */
+const NameQueue = {
+  async list() {
+    try {
+      const s = await getDocs(query(collection(db, 'renameQueue'), limit(500)));
+      return s.docs.map(d => { const x = d.data(); return { ...x, id: d.id, status: x.status || 'suggested', createdAt: ms(x.createdAt) }; })
+        .sort((a, b) => b.createdAt - a.createdAt);
+    } catch (e) { throw friendly(e); }
+  },
+  async approve(id, name) {
+    const n = String(name || '').trim();
+    if (!/^[^\\\/:*?"<>|]{3,200}\.pdf$/i.test(n)) throw new Error('The name must end with .pdf and must not contain \\ / : * ? " < > |');
+    try { await updateDoc(doc(db, 'renameQueue', id), { finalName: n, status: 'approved', approvedAt: serverTimestamp() }); } catch (e) { throw friendly(e); }
+  },
+  async reject(id) { try { await updateDoc(doc(db, 'renameQueue', id), { status: 'rejected', rejectedAt: serverTimestamp() }); } catch (e) { throw friendly(e); } },
+  async restore(id) { try { await updateDoc(doc(db, 'renameQueue', id), { status: 'suggested' }); } catch (e) { throw friendly(e); } },
+  async remove(id) { try { await deleteDoc(doc(db, 'renameQueue', id)); } catch (e) { throw friendly(e); } }
+};
+
+Object.assign(window, { DB, Auth, Messages, Blog, Settings, Pending, NameQueue, toSlug });
 window.dispatchEvent(new Event('firebase-ready'));
