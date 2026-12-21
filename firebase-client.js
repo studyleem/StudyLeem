@@ -391,26 +391,78 @@ const Pending = {
   async remove(id) { try { await deleteDoc(doc(db, 'pendingMaterials', id)); } catch (e) { throw friendly(e); } }
 };
 
-/* ── Name approvals: the Drive scripts suggest a file name + page-1 preview (collection renameQueue); the admin approves or edits it
-      BEFORE the PDF is renamed and rebranded. Status: suggested -> approved -> renamed -> done  (or rejected / error). ── */
+/* ── Name approvals: the Drive scripts suggest a file name + page-1 preview (collection renameQueue / renameThumbs); the admin approves or
+      edits it BEFORE the PDF is renamed and rebranded.  Status: suggested -> approved -> renamed -> done  (or rejected / error).
+      SPEED: this tab talks to Firestore over plain HTTPS (one small request per action, only the fields it needs, never the previews).
+      The Firestore web SDK keeps a long-lived streaming connection that is very slow on some networks (45-60 s); if the HTTPS call fails
+      for any reason the SDK is used as a fallback, so nothing gets worse. ── */
+/* REST-BEGIN */
+const FS_REST = 'https://firestore.googleapis.com/v1/projects/' + firebaseConfig.projectId + '/databases/(default)/documents';
+async function fsRest(path, method, body) {
+  await authReady;
+  const u = auth.currentUser;
+  if (!u) throw Object.assign(new Error('Not signed in'), { code: 'unauthenticated' });
+  const tok = await u.getIdToken();
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const r = await fetch(FS_REST + path, { method: method || 'GET', signal: ctl.signal,
+      headers: Object.assign({ Authorization: 'Bearer ' + tok }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
+    if (r.status === 404) return null;
+    if (!r.ok) throw Object.assign(new Error('Firestore HTTP ' + r.status), { code: r.status === 403 ? 'permission-denied' : 'rest-' + r.status });
+    return await r.json();
+  } finally { clearTimeout(to); }
+}
+const fsVal = v => ('stringValue' in v ? v.stringValue : 'timestampValue' in v ? Date.parse(v.timestampValue) : 'integerValue' in v ? Number(v.integerValue) : 'booleanValue' in v ? v.booleanValue : 'doubleValue' in v ? v.doubleValue : null);
+const fsDocOut = d => { const o = { id: d.name.split('/').pop() }; const fl = d.fields || {}; for (const k in fl) o[k] = fsVal(fl[k]); return o; };
+const RQ_FIELDS = ['board', 'fileId', 'oldName', 'suggestedName', 'finalName', 'status', 'folderPath', 'notes', 'error', 'hasThumb', 'confident', 'createdAt', 'size'];
+const rqPatch = (id, fields) => fsRest('/renameQueue/' + encodeURIComponent(id) + '?currentDocument.exists=true&' + Object.keys(fields).map(k => 'updateMask.fieldPaths=' + k).join('&'), 'PATCH', { fields });
+const rqFail = e => { if (e && e.code === 'permission-denied') throw friendly(e); };
+/* REST-END */
 const NameQueue = {
   async list() {
     try {
-      const s = await getDocs(query(collection(db, 'renameQueue'), limit(500)));
-      return s.docs.map(d => { const x = d.data(); return { ...x, id: d.id, status: x.status || 'suggested', createdAt: ms(x.createdAt) }; })
-        .sort((a, b) => b.createdAt - a.createdAt);
-    } catch (e) { throw friendly(e); }
+      const r = await fsRest(':runQuery', 'POST', { structuredQuery: { from: [{ collectionId: 'renameQueue' }], select: { fields: RQ_FIELDS.map(x => ({ fieldPath: x })) }, limit: 400 } });
+      NameQueue.lastPath = 'fast HTTPS';
+      return (r || []).filter(x => x.document).map(x => { const o = fsDocOut(x.document); o.status = o.status || 'suggested'; o.createdAt = o.createdAt || 0; return o; }).sort((a, b) => b.createdAt - a.createdAt);
+    } catch (e) {
+      rqFail(e);
+      try {
+        NameQueue.lastPath = 'slow fallback';
+        const s = await getDocs(query(collection(db, 'renameQueue'), limit(400)));
+        return s.docs.map(d => { const x = d.data(); delete x.thumb; return { ...x, id: d.id, status: x.status || 'suggested', createdAt: ms(x.createdAt) }; }).sort((a, b) => b.createdAt - a.createdAt);
+      } catch (e2) { throw friendly(e2); }
+    }
   },
   async approve(id, name) {
     const n = String(name || '').trim();
     if (!/^[^\\\/:*?"<>|]{3,200}\.pdf$/i.test(n)) throw new Error('The name must end with .pdf and must not contain \\ / : * ? " < > |');
-    try { await updateDoc(doc(db, 'renameQueue', id), { finalName: n, status: 'approved', approvedAt: serverTimestamp() }); } catch (e) { throw friendly(e); }
+    try { await rqPatch(id, { finalName: { stringValue: n }, status: { stringValue: 'approved' }, approvedAt: { timestampValue: new Date().toISOString() } }); }
+    catch (e) { rqFail(e); try { await updateDoc(doc(db, 'renameQueue', id), { finalName: n, status: 'approved', approvedAt: serverTimestamp() }); } catch (e2) { throw friendly(e2); } }
   },
-  async reject(id) { try { await updateDoc(doc(db, 'renameQueue', id), { status: 'rejected', rejectedAt: serverTimestamp() }); } catch (e) { throw friendly(e); } },
-  async restore(id) { try { await updateDoc(doc(db, 'renameQueue', id), { status: 'suggested' }); } catch (e) { throw friendly(e); } },
-  async remove(id) { try { await deleteDoc(doc(db, 'renameQueue', id)); try { await deleteDoc(doc(db, 'renameThumbs', id)); } catch (_) {} } catch (e) { throw friendly(e); } },
-  /** The page-1 preview lives in its own small document, so the list above stays tiny and fast. */
-  async thumb(id) { try { const s = await getDoc(doc(db, 'renameThumbs', id)); return s.exists() ? (s.data().thumb || '') : ''; } catch (_) { return ''; } }
+  async reject(id) {
+    try { await rqPatch(id, { status: { stringValue: 'rejected' }, rejectedAt: { timestampValue: new Date().toISOString() } }); }
+    catch (e) { rqFail(e); try { await updateDoc(doc(db, 'renameQueue', id), { status: 'rejected', rejectedAt: serverTimestamp() }); } catch (e2) { throw friendly(e2); } }
+  },
+  async restore(id) {
+    try { await rqPatch(id, { status: { stringValue: 'suggested' } }); }
+    catch (e) { rqFail(e); try { await updateDoc(doc(db, 'renameQueue', id), { status: 'suggested' }); } catch (e2) { throw friendly(e2); } }
+  },
+  async remove(id) {
+    try { await fsRest('/renameQueue/' + encodeURIComponent(id), 'DELETE'); try { await fsRest('/renameThumbs/' + encodeURIComponent(id), 'DELETE'); } catch (_) {} }
+    catch (e) { rqFail(e); try { await deleteDoc(doc(db, 'renameQueue', id)); try { await deleteDoc(doc(db, 'renameThumbs', id)); } catch (_) {} } catch (e2) { throw friendly(e2); } }
+  },
+  /** The page-1 preview lives in its own small document, so the list above stays tiny and fast (old items: inline field, read on demand). */
+  async thumb(id) {
+    try {
+      const d = await fsRest('/renameThumbs/' + encodeURIComponent(id) + '?mask.fieldPaths=thumb');
+      const t = d && d.fields && d.fields.thumb && d.fields.thumb.stringValue;
+      if (t) return t;
+      const q = await fsRest('/renameQueue/' + encodeURIComponent(id) + '?mask.fieldPaths=thumb');
+      return (q && q.fields && q.fields.thumb && q.fields.thumb.stringValue) || '';
+    } catch (e) {
+      try { const s = await getDoc(doc(db, 'renameThumbs', id)); if (s.exists() && s.data().thumb) return s.data().thumb; const q = await getDoc(doc(db, 'renameQueue', id)); return q.exists() ? (q.data().thumb || '') : ''; } catch (_) { return ''; }
+    }
+  }
 };
 
 Object.assign(window, { DB, Auth, Messages, Blog, Settings, Pending, NameQueue, toSlug });

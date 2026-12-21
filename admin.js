@@ -684,12 +684,29 @@ function rqStyle() {
     '.rq-check{font-size:.8rem;margin:.3rem 0}.rq-ok{color:#15803d}.rq-bad{color:#b91c1c}.rq-note{font-size:.78rem;color:#64748b;margin:.3rem 0}.rq-actions{margin-top:.5rem;display:flex;gap:.5rem;flex-wrap:wrap}';
   document.head.appendChild(st);
 }
-async function loadRename() {
+function rqTime(msg) { const el = document.getElementById('rqTime'); if (el) el.textContent = msg || ''; }
+function rqCacheGet() { try { return JSON.parse(sessionStorage.getItem('rqList') || 'null'); } catch (_) { return null; } }
+function rqCacheSet(list) { try { sessionStorage.setItem('rqList', JSON.stringify(list)); } catch (_) {} }
+/** shows the list saved a moment ago AT ONCE, then refreshes it from the database (about 1 second) */
+async function loadRename(force) {
   rqStyle();
-  const box = document.getElementById('rqList');
-  box.innerHTML = '<p class="loading">Loading...</p>';
-  try { allRename = await NameQueue.list(); } catch (e) { box.innerHTML = '<p class="loading">' + escHtml(e.message) + '</p>'; return; }
-  renderRename(); setRenameBadge();
+  const box = document.getElementById('rqList'), t0 = performance.now(), cached = force ? null : rqCacheGet();
+  if (cached && cached.length) { allRename = cached; renderRename(); setRenameBadge(); rqTime('showing the saved list, refreshing…'); }
+  else box.innerHTML = '<p class="loading">Loading...</p>';
+  try { allRename = await NameQueue.list(); }
+  catch (e) { if (!(cached && cached.length)) box.innerHTML = '<p class="loading">' + escHtml(e.message) + '</p>'; rqTime('could not refresh: ' + e.message); return; }
+  rqCacheSet(allRename); renderRename(); setRenameBadge();
+  rqTime('Loaded ' + allRename.length + ' item(s) in ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s' + (NameQueue.lastPath ? ' (' + NameQueue.lastPath + ')' : ''));
+}
+/** after an action: update the item in memory and take its card away - NO reload of the list (and other cards keep what you typed) */
+function rqLocal(id, patch, drop) {
+  const i = allRename.findIndex(x => x.id === id);
+  if (i >= 0) { if (drop) allRename.splice(i, 1); else Object.assign(allRename[i], patch); }
+  rqCacheSet(allRename); setRenameBadge();
+  const card = document.querySelector('[data-card="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
+  const f = document.getElementById('rqFilter').value;
+  if (card && (drop || !allRename[i] || allRename[i].status !== f)) card.remove();
+  if (!document.querySelector('#rqList .rq-card')) document.getElementById('rqList').innerHTML = '<p class="loading">Nothing here.</p>';
 }
 function shownRename() {
   const f = document.getElementById('rqFilter').value, b = document.getElementById('rqBoard').value;
@@ -757,31 +774,40 @@ async function rqApprove(id) {
   const rec = allRename.find(x => x.id === id) || {};
   const c = nameCheckBoard(name, rec.board);
   if (!c.ok) { alert('Cannot approve yet: ' + c.reason); return false; }
-  try { await NameQueue.approve(id, name); return true; } catch (e) { alert('Error: ' + e.message); return false; }
+  try { await NameQueue.approve(id, name); rqLocal(id, { status: 'approved', finalName: name }); return true; } catch (e) { alert('Error: ' + e.message); return false; }
 }
 document.addEventListener('click', async e => {
   const t = e.target;
   if (t.classList && t.classList.contains('rq-thumb') && t.tagName === 'IMG') { t.classList.toggle('rq-big'); return; }
   const b = t.closest && t.closest('[data-rq]');
   if (b) {
-    b.disabled = true; let ok = false; const act = b.dataset.rq, id = b.dataset.id;
+    b.disabled = true; let ok = false; const act = b.dataset.rq, id = b.dataset.id, t0 = performance.now();
     try {
       if (act === 'approve') ok = await rqApprove(id);
-      else if (act === 'reject') { await NameQueue.reject(id); ok = true; }
-      else if (act === 'restore') { await NameQueue.restore(id); ok = true; }
-      else if (act === 'remove') { if (confirm('Delete this item permanently?')) { await NameQueue.remove(id); ok = true; } }
+      else if (act === 'reject') { await NameQueue.reject(id); rqLocal(id, { status: 'rejected' }); ok = true; }
+      else if (act === 'restore') { await NameQueue.restore(id); rqLocal(id, { status: 'suggested' }); ok = true; }
+      else if (act === 'remove') { if (confirm('Delete this item permanently?')) { await NameQueue.remove(id); rqLocal(id, null, true); ok = true; } }
     } catch (err) { alert('Error: ' + err.message); }
-    if (ok) await loadRename(); else b.disabled = false;
+    if (ok) rqTime('Done in ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s'); else b.disabled = false;
     return;
   }
   if (t.id === 'rqApproveAll') {
     const list = shownRename().filter(x => x.status === 'suggested'); if (!list.length) return;
     if (!confirm('Approve ' + list.length + ' name(s) exactly as shown in the boxes? Names the publisher would not accept are skipped.')) return;
-    t.disabled = true; let ok = 0, skipped = 0;
-    for (const p of list) { const name = (document.querySelector('[data-card="' + (window.CSS && CSS.escape ? CSS.escape(p.id) : p.id) + '"] .rq-name') || {}).value || ''; if (!nameCheckBoard(name, p.board).ok) { skipped++; continue; } try { await NameQueue.approve(p.id, name.trim()); ok++; } catch (err) { alert('Error: ' + err.message); break; } }
-    t.disabled = false; alert(ok + ' approved' + (skipped ? ', ' + skipped + ' skipped (fix the name first)' : '') + '.'); loadRename();
+    t.disabled = true; let ok = 0, skipped = 0, failed = '';
+    const todo = list.map(p => ({ p, name: ((document.querySelector('[data-card="' + (window.CSS && CSS.escape ? CSS.escape(p.id) : p.id) + '"] .rq-name') || {}).value || '').trim() }));
+    const worker = async () => {                                   // 4 at a time
+      while (todo.length) {
+        const { p, name } = todo.shift();
+        if (!nameCheckBoard(name, p.board).ok) { skipped++; continue; }
+        try { await NameQueue.approve(p.id, name); p.status = 'approved'; p.finalName = name; ok++; } catch (err) { failed = err.message; }
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    t.disabled = false; rqCacheSet(allRename); renderRename(); setRenameBadge();
+    alert(ok + ' approved' + (skipped ? ', ' + skipped + ' skipped (fix the name first)' : '') + (failed ? '. Error: ' + failed : '') + '.');
   }
-  if (t.id === 'rqReload') loadRename();
+  if (t.id === 'rqReload') loadRename(true);
 });
 document.addEventListener('change', e => { if (e.target.id === 'rqFilter' || e.target.id === 'rqBoard') renderRename(); });
 document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('rq-name')) { const card = e.target.closest('.rq-card'), c = card.querySelector('.rq-check'), rec = allRename.find(x => x.id === card.dataset.card) || {}; if (c) c.innerHTML = rqCheckHtml(e.target.value, rec.board); } });
