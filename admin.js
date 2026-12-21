@@ -668,12 +668,11 @@ function nameCheck(fileName) {
 }
 
 let allRename = [];
-async function refreshRenameBadge() {
-  try {
-    const list = await NameQueue.list(), n = list.filter(x => x.status === 'suggested').length, b = document.getElementById('renameBadge');
-    if (b) { b.textContent = n; b.style.display = n ? 'inline-block' : 'none'; }
-  } catch (_) {}
+function setRenameBadge() {
+  const n = allRename.filter(x => x.status === 'suggested').length, b = document.getElementById('renameBadge');
+  if (b) { b.textContent = n; b.style.display = n ? 'inline-block' : 'none'; }
 }
+async function refreshRenameBadge() { try { allRename = await NameQueue.list(); setRenameBadge(); } catch (_) {} }
 function rqStyle() {
   if (document.getElementById('rqStyle')) return;
   const st = document.createElement('style'); st.id = 'rqStyle';
@@ -690,7 +689,7 @@ async function loadRename() {
   const box = document.getElementById('rqList');
   box.innerHTML = '<p class="loading">Loading...</p>';
   try { allRename = await NameQueue.list(); } catch (e) { box.innerHTML = '<p class="loading">' + escHtml(e.message) + '</p>'; return; }
-  renderRename(); refreshRenameBadge();
+  renderRename(); setRenameBadge();
 }
 function shownRename() {
   const f = document.getElementById('rqFilter').value, b = document.getElementById('rqBoard').value;
@@ -707,12 +706,33 @@ function rqCheckHtml(name, board) {
   if (!c.ok) return '<span class="rq-bad">✗ The publisher would not accept this name: ' + escHtml(c.reason) + '</span>';
   return '<span class="rq-ok">✓ OK — Class ' + escHtml(c.info.cls) + ' · ' + escHtml(c.info.subject) + ' · ' + escHtml(c.info.type) + (c.info.item ? ' · ' + escHtml(c.info.item) : '') + '</span>';
 }
+function rqImgOk(t) { return /^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(t || ''); }
+const rqThumbCache = new Map();
+/** previews are loaded one by one AFTER the list is shown (the list itself is tiny) - 3 at a time */
+async function rqLoadThumbs() {
+  const todo = [...document.querySelectorAll('#rqList .rq-ph[data-th]')].filter(el => el.textContent.indexOf('Loading') === 0);
+  let i = 0;
+  const one = async () => {
+    while (i < todo.length) {
+      const el = todo[i++], id = el.dataset.th;
+      try {
+        let t = rqThumbCache.get(id);
+        if (t === undefined) { t = await NameQueue.thumb(id); rqThumbCache.set(id, t); }
+        if (!el.isConnected) continue;
+        if (rqImgOk(t)) { const img = document.createElement('img'); img.className = 'rq-thumb'; img.alt = 'Page 1 preview'; img.src = t; el.replaceWith(img); }
+        else el.textContent = 'No preview';
+      } catch (_) { if (el.isConnected) el.textContent = 'No preview'; }
+    }
+  };
+  await Promise.all([one(), one(), one()]);
+}
 function renderRename() {
   const box = document.getElementById('rqList'), list = shownRename(), f = document.getElementById('rqFilter').value;
   document.getElementById('rqApproveAll').style.display = f === 'suggested' ? '' : 'none';
   if (!list.length) { box.innerHTML = '<p class="loading">Nothing here.</p>'; return; }
   box.innerHTML = list.map(p => {
-    const thumb = /^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(p.thumb || '') ? '<img class="rq-thumb" alt="Page 1 preview" src="' + p.thumb + '">' : '<div class="rq-thumb" style="height:150px;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:.8rem;text-align:center">No preview yet</div>';
+    const thumb = rqImgOk(p.thumb) ? '<img class="rq-thumb" alt="Page 1 preview" src="' + p.thumb + '">'
+      : '<div class="rq-thumb rq-ph" data-th="' + escHtml(p.id) + '" style="height:150px;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:.8rem;text-align:center">' + (p.hasThumb === false ? 'No preview' : 'Loading preview…') + '</div>';
     const editable = p.status === 'suggested' || p.status === 'error';
     const shown = p.finalName || p.suggestedName || '';
     const acts = f === 'suggested' || f === 'error'
@@ -729,6 +749,7 @@ function renderRename() {
       (p.error ? '<div class="rq-note rq-bad">' + escHtml(p.error) + '</div>' : '') +
       '<div class="rq-actions">' + acts + '</div></div></div>';
   }).join('');
+  rqLoadThumbs();
 }
 async function rqApprove(id) {
   const card = document.querySelector('[data-card="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');

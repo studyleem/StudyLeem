@@ -408,7 +408,9 @@ const NameQueue = {
   },
   async reject(id) { try { await updateDoc(doc(db, 'renameQueue', id), { status: 'rejected', rejectedAt: serverTimestamp() }); } catch (e) { throw friendly(e); } },
   async restore(id) { try { await updateDoc(doc(db, 'renameQueue', id), { status: 'suggested' }); } catch (e) { throw friendly(e); } },
-  async remove(id) { try { await deleteDoc(doc(db, 'renameQueue', id)); } catch (e) { throw friendly(e); } }
+  async remove(id) { try { await deleteDoc(doc(db, 'renameQueue', id)); try { await deleteDoc(doc(db, 'renameThumbs', id)); } catch (_) {} } catch (e) { throw friendly(e); } },
+  /** The page-1 preview lives in its own small document, so the list above stays tiny and fast. */
+  async thumb(id) { try { const s = await getDoc(doc(db, 'renameThumbs', id)); return s.exists() ? (s.data().thumb || '') : ''; } catch (_) { return ''; } }
 };
 
 Object.assign(window, { DB, Auth, Messages, Blog, Settings, Pending, NameQueue, toSlug });
