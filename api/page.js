@@ -284,11 +284,63 @@ function sitemapPage(tpl, allDocs) {
   return setHead(h, { title: 'Sitemap – All Federal Board and Punjab Board Notes, Books and Study Material | StudyLeem', desc: 'Browse every free FBISE note, book, exercise and study PDF on StudyLeem by class (5-12), subject and type.', kw: 'StudyLeem sitemap, FBISE notes list, FBISE books list', canonical: '/sitemap', ld: [crumbLd([['Home', '/'], ['Sitemap', '/sitemap']])] });
 }
 
+/* ───── blog post ───── */
+async function fetchPost(slug) {
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/blogPosts/${encodeURIComponent(slug)}?key=${KEY}`, { headers: { Referer: SITE + '/' } });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('Firestore ' + r.status);        // includes drafts: the browser script handles those
+  const f = (await r.json()).fields || {}, p = {};
+  Object.keys(f).forEach(k => { p[k] = val(f[k]); });
+  return p.status === 'published' ? p : null;
+}
+function postPage(tpl, p, slug) {
+  const win = {};
+  new Function('window', readTemplate('blog-md.js'))(win);   // same safe Markdown renderer the browser uses
+  const url = '/blog/' + slug, title = `${p.title} | StudyLeem`, desc = String(p.metaDescription || p.excerpt || p.title).slice(0, 300);
+  let h = setHead(tpl, { title, desc, kw: String(p.keywords || 'StudyLeem blog'), canonical: url, ld: [
+    { '@type': 'BlogPosting', headline: p.title, description: desc, url: SITE + url, mainEntityOfPage: SITE + url, datePublished: p.publishedAt || p.createdAt || undefined, dateModified: p.updatedAt || p.publishedAt || undefined, image: SITE + '/og-image.png', author: { '@type': 'Organization', name: 'StudyLeem' }, publisher: { '@type': 'Organization', name: 'StudyLeem', logo: { '@type': 'ImageObject', url: SITE + '/logo.png' } } },
+    crumbLd([['Home', '/'], ['Blog', '/blog'], [p.title, url]])] });
+  h = swap(h, '<h1 id="postTitle">Loading…</h1>', `<h1 id="postTitle">${esc(p.title)}</h1>`);
+  h = swap(h, '<span id="postCrumb">Article</span>', `<span id="postCrumb">${esc(p.title)}</span>`);
+  h = swap(h, '<span class="bl-cat" id="postCat"></span>', `<span class="bl-cat" id="postCat">${esc(p.category || 'Study Tips')}</span>`);
+  h = swap(h, '<p class="lead bp-lead" id="postLead" hidden></p>', `<p class="lead bp-lead" id="postLead">${esc(p.excerpt || '')}</p>`);
+  h = swap(h, '<div class="bp-body" id="postContent"></div>', `<div class="bp-body" id="postContent">${win.mdToHtml(p.content)}</div>`);
+  return h;
+}
+
 /* ───── handler ───── */
 module.exports = async (req, res) => {
   const q = req.query || {}, kind = String(q.kind || ''), board = boardOf(q);
   const file = { hub: 'fbise-hub.html', item: 'material.html', class: 'fbise-subject.html', type: 'fbise-all.html', board: 'fbise.html', sitemap: 'fbise-hub.html' }[kind];
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  if (kind === 'post') {
+    const slug = String(q.slug || '');
+    let tpl;
+    try { tpl = readTemplate('blog-post.html'); } catch (e) { console.error(e.message); res.status(500).send('Template error'); return; }
+    try {
+      const p = /^[^\/?#]{1,200}$/.test(slug) ? await fetchPost(slug) : null;
+      res.setHeader('Cache-Control', p ? 'public, s-maxage=1800, stale-while-revalidate=86400' : 'public, s-maxage=60');
+      if (p) res.status(200).send(postPage(tpl, p, slug));
+      else res.status(404).send(setHead(tpl, { title: 'Article not found | StudyLeem', desc: 'This article was not found on StudyLeem.', kw: 'StudyLeem', canonical: '/blog', robots: 'noindex,follow' }));
+    } catch (e) {
+      console.error('post ssr', e && e.message);
+      res.setHeader('Cache-Control', 'public, s-maxage=30');
+      res.status(200).send(tpl);
+    }
+    return;
+  }
+  if (kind === 'legacy') {          // old order /fbise/notes/12/english/chapter-1 -> permanent redirect to the server-rendered URL
+    const c = String(q.class || ''), s = String(q.subject || '').toLowerCase(), type = String(q.type || '').toLowerCase(), slug = String(q.slug || '');
+    try {
+      const subj = (await allMaterials()).filter(m => m.board === board && m.class === c && m.subjectSlug === s && m.type === type);
+      const cur = slug ? subj.find(m => itemSlug(m) === slug) : null;
+      const to = cur ? itemHref(cur) : (!slug && subj.length ? hubHref(c, s) + '#t-' + type : '');
+      if (to) { res.setHeader('Location', to.replace(/^\/fbise/, BOARD_TEXT[board].base)); res.status(301).send(''); return; }
+    } catch (e) { console.error('legacy', e && e.message); }
+    try { res.status(200).send(boardize(readTemplate(slug ? 'material.html' : 'fbise-hub.html'), board)); }
+    catch (e) { console.error(e.message); res.status(500).send('Template error'); }
+    return;
+  }
   if (!file) { res.status(404).send('Not found'); return; }
   let tpl;
   try { tpl = readTemplate(file); } catch (e) { console.error(e.message); res.status(500).send('Template error'); return; }
