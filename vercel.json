@@ -73,20 +73,20 @@
       "destination": "/api/page?kind=type&type=:type&board=punjab"
     },
     {
-      "source": "/fbise/:type/:class(5|6|7|8|9|10|11|12)/:subject",
-      "destination": "/api/page?kind=legacy&type=:type&class=:class&subject=:subject"
+      "source": "/fbise/:type/:class/:subject",
+      "destination": "/fbise-hub.html"
     },
     {
-      "source": "/punjab/:type/:class(9|10|11|12)/:subject",
-      "destination": "/api/page?kind=legacy&type=:type&class=:class&subject=:subject&board=punjab"
+      "source": "/punjab/:type/:class/:subject",
+      "destination": "/fbise-hub.html"
     },
     {
-      "source": "/fbise/:type/:class(5|6|7|8|9|10|11|12)/:subject/:chapter",
-      "destination": "/api/page?kind=legacy&type=:type&class=:class&subject=:subject&slug=:chapter"
+      "source": "/fbise/:type/:class/:subject/:chapter",
+      "destination": "/material.html"
     },
     {
-      "source": "/punjab/:type/:class(9|10|11|12)/:subject/:chapter",
-      "destination": "/api/page?kind=legacy&type=:type&class=:class&subject=:subject&slug=:chapter&board=punjab"
+      "source": "/punjab/:type/:class/:subject/:chapter",
+      "destination": "/material.html"
     },
     {
       "source": "/pdf-preview",
@@ -102,7 +102,7 @@
     },
     {
       "source": "/blog/:slug",
-      "destination": "/api/page?kind=post&slug=:slug"
+      "destination": "/blog-post.html"
     },
     {
       "source": "/sitemap-materials.xml",
@@ -181,9 +181,6 @@
     }
   ],
   "functions": {
-    "api/page.js": {
-      "includeFiles": "{*.html,blog-md.js}"
-    },
     "api/pdf-proxy.js": {
       "maxDuration": 30
     },
