@@ -65,6 +65,10 @@
       '<span class="sl-fab-label">Ask LeemAI</span>'
     );
     document.body.appendChild(btn);
+    var search = document.querySelector('.search-wrap');
+    if (search && window.IntersectionObserver && window.matchMedia('(max-width:768px)').matches) {
+      new IntersectionObserver(function (e) { btn.style.display = e[0].isIntersecting ? 'none' : ''; }).observe(search);
+    }
   }
 
   // Wait for body to be ready

@@ -1,7 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Disallow: /admin-secure-panel-sl786
 Disallow: /pdf-preview
 
 Sitemap: https://studyleem.vercel.app/sitemap.xml

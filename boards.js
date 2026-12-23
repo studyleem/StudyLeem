@@ -102,6 +102,7 @@
     if (!root) return;
     var as = root.querySelectorAll('a[href^="/fbise"]');
     for (var i = 0; i < as.length; i++) {
+      if (as[i].closest('[data-bp], .ft-boards')) continue;   // board choosers keep their own board
       var h = as[i].getAttribute('href');
       if (/^\/fbise(?=[\/#?]|$)/.test(h)) {
         if (current.key !== 'federal') as[i].setAttribute('href', h.replace(/^\/fbise/, current.base));
@@ -169,6 +170,12 @@
           t.nodeValue = v;
         });
       }
+    }
+    // coverage notice on every page: under the header and in the footer
+    var COVER = '<strong>Notes &amp; books for:</strong> <a href="/fbise">FBISE Class 5–12</a> <span aria-hidden="true">|</span> <a href="/punjab">Punjab Board Class 9–12 only</a>';
+    if (ft && !ft.querySelector('.coverage-ft')) {
+      var cf = document.createElement('p'); cf.className = 'coverage-bar coverage-ft'; cf.innerHTML = COVER;
+      (ft.querySelector('.container') || ft).appendChild(cf);
     }
     // footer: "both boards" strip + social container
     if (ft && !ft.querySelector('.ft-boards')) {

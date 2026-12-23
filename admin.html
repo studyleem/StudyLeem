@@ -26,6 +26,22 @@
 .preview-pill{display:inline-block;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;border-radius:999px;padding:.2rem .75rem;font-size:.8rem;font-weight:600;margin-top:.5rem;}
 .url-preview-link{font-size:.78rem;color:#6b7280;margin-top:.35rem;word-break:break-all;}
 .url-preview-link a{color:#2563eb;text-decoration:underline;}
+@media(max-width:768px){
+  .admin-main{min-width:0;padding:.75rem}
+  .admin-content,.upload-card{padding:1rem}
+  .upload-card input,.upload-card select,.upload-card textarea,.manage-filters input,.manage-filters select{font-size:16px;max-width:100%}
+  .manage-filters{display:flex;flex-wrap:wrap;gap:.5rem}
+  .manage-filters>*{flex:1 1 140px;min-width:0}
+  .stats-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+  .stat-card{padding:.75rem .4rem}
+  .table-responsive{overflow:visible;box-shadow:none}
+  .admin-table,.admin-table tbody,.admin-table tr,.admin-table td{display:block;width:100%;min-width:0}
+  .admin-table thead{display:none}
+  .admin-table tr{border:1px solid #e2e8f0;border-radius:12px;margin-bottom:.75rem;padding:.4rem}
+  .admin-table td{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem;border:0;padding:.35rem .5rem;text-align:right;overflow-wrap:anywhere}
+  .admin-table td[data-label]::before{content:attr(data-label);font-weight:700;color:#64748b;text-align:left}
+  .admin-table td button,.admin-table td .btn{min-height:40px;min-width:40px}
+}
 </style>
 <link rel="stylesheet" href="/board.css">
 <script src="/boards.js"></script>
@@ -376,5 +392,16 @@
 <script src="/blog-md.js"></script>
 <script src="/admin.js"></script>
 <script src="/admin-blog.js"></script>
+<script>
+/* phone layout: give every table cell its column name */
+(function(){
+  document.querySelectorAll('.admin-table').forEach(function(t){
+    var heads=[].map.call(t.querySelectorAll('thead th'),function(h){return h.textContent.trim();});
+    var body=t.tBodies[0];
+    function label(){[].forEach.call(body.rows,function(r){[].forEach.call(r.cells,function(c,i){if(c.colSpan===1&&heads[i])c.setAttribute('data-label',heads[i]);});});}
+    new MutationObserver(label).observe(body,{childList:true});label();
+  });
+})();
+</script>
 </body>
 </html>
