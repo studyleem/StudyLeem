@@ -71,6 +71,8 @@
     var lm = 'data-lm-class="' + esc(cur.class) + '" data-lm-subject="' + esc(cur.subject) + '"';
     var faq = faqItems(S, C, T).map(function (f) { return '<details><summary>' + f[0] + '</summary><p>' + f[1] + '</p></details>'; }).join('');
     $('matInfo').innerHTML =
+      (cur.summary ? '<h2>Summary</h2><p style="white-space:pre-line">' + esc(cur.summary) + '</p>' : '') +
+      '<h2>What this page covers</h2><p>' + esc(cur.title) + ' is a ' + esc(typeLab.toLowerCase()) + ' resource for Class ' + C + ' ' + S + '. Use it alongside your official textbook: first skim the headings to see what the file includes, then read one topic at a time and write its main points in your own words. Note any term, definition, formula or diagram you cannot explain without looking.</p><h2>How to revise with it</h2><p>After reading, close the file and try to recall the key ideas. Attempt the related questions or exercises yourself before checking a solution, and mark the ones you got wrong so you can return to them after a few days. Before the exam, compare your notes with the current ' + S + ' syllabus and past papers to decide which topics need more practice. If something here differs from your textbook or your teacher\u2019s guidance, follow the official source.</p>' +
       '<h2>About this PDF</h2><div class="sp-quick">' +
         '<p><b>' + esc(cur.title) + '</b> – ' + (en ? esc(en) : 'free ' + BOARD.short + ' ' + S + ' ' + T.toLowerCase() + ' for Class ' + C + '.') + '</p>' +
         (ur ? '<p class="mat-urdu" dir="rtl" lang="ur">' + esc(ur) + '</p>' : '') +
@@ -107,7 +109,7 @@
     $('bcSubject').textContent = S; $('bcSubject').href = hub;
     $('bcType').textContent = typeLab; $('bcType').href = hub + '#t-' + cur.type;
     $('bcItem').textContent = cur.title;
-    $('matBadges').innerHTML = '<span class="mat-pill">' + ic(SLT.icon(cur.type)) + ' ' + esc(typeLab) + '</span><span class="mat-pill">Class ' + esc(C) + '</span><span class="mat-pill">' + esc(S) + '</span><span class="mat-pill">Free PDF</span>';
+    $('matBadges').innerHTML = '<span class="mat-pill">' + ic(SLT.icon(cur.type)) + ' ' + esc(typeLab) + '</span><span class="mat-pill">Class ' + esc(C) + '</span><span class="mat-pill">' + esc(S) + '</span><span class="mat-pill">Free PDF</span><span class="mat-pill">Session ' + esc(cur.session || '2026-27') + '</span>';
     SEO.apply({
       title: title, description: desc, keywords: kw, canonical: url,
       breadcrumbs: [{ name: 'Home', url: '/' }, { name: BOARD.short, url: BOARD.base }, { name: 'Class ' + C, url: BOARD.base + '/' + C }, { name: S, url: hub }, { name: cur.title, url: url }],

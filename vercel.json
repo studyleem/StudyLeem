@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/",
-      "destination": "/home.html"
+      "destination": "/api/page?kind=home"
     },
     {
       "source": "/home",
@@ -204,7 +204,7 @@
     },
     "api/page.js": {
       "maxDuration": 20,
-      "includeFiles": "{fbise-hub.html,material.html,fbise-subject.html,fbise-all.html,fbise.html}"
+      "includeFiles": "{home.html,fbise-hub.html,material.html,fbise-subject.html,fbise-all.html,fbise.html}"
     },
     "api/source.js": {
       "maxDuration": 60

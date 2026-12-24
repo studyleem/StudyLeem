@@ -102,6 +102,7 @@
     if (!root) return;
     var as = root.querySelectorAll('a[href^="/fbise"]');
     for (var i = 0; i < as.length; i++) {
+      if (as[i].hasAttribute('data-bp')) continue;   // hero board cards keep their own board
       var h = as[i].getAttribute('href');
       if (/^\/fbise(?=[\/#?]|$)/.test(h)) {
         if (current.key !== 'federal') as[i].setAttribute('href', h.replace(/^\/fbise/, current.base));

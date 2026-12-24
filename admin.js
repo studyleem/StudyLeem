@@ -76,6 +76,7 @@ function setupNavigation() {
 function setupMobileSidebar() {
   document.getElementById('sidebarToggle').onclick = () =>
     document.getElementById('adminSidebar').classList.add('active');
+  document.getElementById('adminSidebar').addEventListener('click', e => { if (e.target.closest('a,.sidebar-link,li')) e.currentTarget.classList.remove('active'); });
   document.getElementById('sidebarClose').onclick = () =>
     document.getElementById('adminSidebar').classList.remove('active');
 }
@@ -125,6 +126,8 @@ function setupForms() {
       coverImage:  document.getElementById('coverImage').value.trim(),
       pdfLink:     document.getElementById('pdfLink').value.trim(),
       description: document.getElementById('description').value.trim(),
+      summary: document.getElementById('summary').value.trim(),
+      session: '2026-27',
       chapterNumber:  parseInt(document.getElementById('chapterNumber').value) || null,
       exerciseNumber: parseFloat(document.getElementById('exerciseNumber').value) || null,
       chapterTitle:   document.getElementById('chapterTitle').value.trim() || null
@@ -190,7 +193,8 @@ function setupForms() {
       subject:     document.getElementById('editSubject').value.trim(),
       coverImage:  document.getElementById('editCoverImage').value.trim(),
       pdfLink:     document.getElementById('editPdfLink').value.trim(),
-      description: document.getElementById('editDescription').value.trim()
+      description: document.getElementById('editDescription').value.trim(),
+      summary: document.getElementById('editSummary').value.trim()
     };
     updates.chapterNumber  = parseInt(document.getElementById('editChapterNumber').value) || null;
     updates.exerciseNumber = parseFloat(document.getElementById('editExerciseNumber').value) || null;
@@ -383,6 +387,7 @@ window.editMaterial = function(id) {
   document.getElementById('editCoverImage').value   = m.coverImage || '';
   document.getElementById('editPdfLink').value      = m.pdfLink || '';
   document.getElementById('editDescription').value  = m.description || '';
+  document.getElementById('editSummary').value = m.summary || m.summaryDraft || '';
   const chRow = document.getElementById('editChapterRow');
   chRow.style.display = 'block';
   document.getElementById('editChapterNumber').value  = m.chapterNumber || '';

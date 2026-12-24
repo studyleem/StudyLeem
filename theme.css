@@ -159,3 +159,8 @@ h1,h2,h3,h4,.hero-title,.section-title{font-family:'Inter',system-ui,sans-serif;
 .chapter-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .chapter-body{display:flex;flex-direction:column;gap:.55rem;align-items:flex-start;min-width:0}
 .chapter-item:not(.has-cover) .chapter-body{width:100%}
+
+/* session tag */
+#pageH1::after{content:"Session 2026-27";display:inline-block;margin-left:.5rem;padding:.15rem .6rem;border-radius:99px;background:#fde68a;color:#713f12;font-size:.75rem;vertical-align:middle;white-space:nowrap}
+/* phones */
+@media(max-width:768px){img,iframe{max-width:100%}.ssr-list a{display:inline-block;padding:.35rem 0}}
