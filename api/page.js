@@ -13,7 +13,7 @@ const path = require('path');
 const SITE = 'https://studyleem.vercel.app';
 const PROJECT = 'studyleem0786';
 const KEY = 'AIzaSyD3v1qSVW-DIuqLhJFRESjl903VjH55umA';      // public Firebase web key (same as firebase-client.js)
-const FIELDS = ['board', 'type', 'typeLabel', 'class', 'subject', 'subjectSlug', 'title', 'description', 'chapterNumber', 'exerciseNumber', 'chapterSlug', 'contentType', 'review', 'createdAt', 'updatedAt'];
+const FIELDS = ['board', 'type', 'typeLabel', 'class', 'subject', 'subjectSlug', 'title', 'description', 'summary', 'session', 'chapterNumber', 'exerciseNumber', 'chapterSlug', 'contentType', 'review', 'createdAt', 'updatedAt'];
 const DEFAULTS = { notes: 'Notes', books: 'Books', exercises: 'Exercises', 'review-exercises': 'Review Exercises', 'mcqs-explanation': 'MCQs Explanation', 'past-papers': 'Past Papers' };
 const STAGE = { '5': 'Primary', '6': 'Middle', '7': 'Middle', '8': 'Middle', '9': 'SSC Part-I', '10': 'SSC Part-II', '11': 'HSSC Part-I', '12': 'HSSC Part-II' };
 
@@ -220,9 +220,9 @@ function itemPage(tpl, docs, c, s, type, slug) {
   h = swap(h, '<a href="#" id="bcSubject">Subject</a>', `<a href="${hub}" id="bcSubject">${esc(S)}</a>`);
   h = swap(h, '<a href="#" id="bcType">Type</a>', `<a href="${hub}#t-${esc(type)}" id="bcType">${esc(tl)}</a>`);
   h = swap(h, '<span id="bcItem">Item</span>', `<span id="bcItem">${esc(cur.title)}</span>`);
-  h = swap(h, '<div id="matBadges"></div>', `<div id="matBadges"><span class="mat-pill">${esc(tl)}</span><span class="mat-pill">Class ${c}</span><span class="mat-pill">${esc(S)}</span><span class="mat-pill">Free PDF</span></div>`);
+  h = swap(h, '<div id="matBadges"></div>', `<div id="matBadges"><span class="mat-pill">${esc(tl)}</span><span class="mat-pill">Class ${c}</span><span class="mat-pill">${esc(S)}</span><span class="mat-pill">Free PDF</span><span class="mat-pill">Session ${esc(cur.session || '2026-27')}</span></div>`);
   h = swap(h, '<div class="container sp-info" id="matInfo"></div>',
-    `<div class="container sp-info" id="matInfo"><h2>About this PDF</h2><p><b>${esc(cur.title)}</b> – ${en ? esc(en) : `free FBISE ${esc(S)} ${esc(noun)} for Class ${c}`}.</p>${ur ? `<p dir="rtl" lang="ur">${esc(ur)}</p>` : ''}` +
+    `<div class="container sp-info" id="matInfo">${cur.summary ? `<h2>Summary</h2><p style="white-space:pre-line">${esc(cur.summary)}</p>` : ''}<h2>What this page covers</h2><p>${esc(cur.title)} is a ${esc(tl.toLowerCase())} resource for Class ${c} ${esc(S)}. Use it alongside your official textbook: first skim the headings to see what the file includes, then read one topic at a time and write its main points in your own words. Note any term, definition, formula or diagram you cannot explain without looking.</p><h2>How to revise with it</h2><p>After reading, close the file and try to recall the key ideas. Attempt the related questions or exercises yourself before checking a solution, and mark the ones you got wrong so you can return to them after a few days. Before the exam, compare your notes with the current ${esc(S)} syllabus and past papers to decide which topics need more practice. If something here differs from your textbook or your teacher’s guidance, follow the official source.</p><h2>About this PDF</h2><p><b>${esc(cur.title)}</b> – ${en ? esc(en) : `free FBISE ${esc(S)} ${esc(noun)} for Class ${c}`}.</p>${ur ? `<p dir="rtl" lang="ur">${esc(ur)}</p>` : ''}` +
     `<p>This ${esc(tl.toLowerCase())} file is part of the <a href="${hub}">Class ${c} ${esc(S)} study material</a> on StudyLeem for the Federal Board (FBISE) ${STAGE[c]} syllabus. It is free to read online and download, and you can practise the subject with a <a href="/leemai#quiz">LeemAI AI quiz</a>.</p>` +
     (same.length ? `<h2>More ${esc(tl)} for Class ${c} ${esc(S)}</h2>${list(same)}` : '') + '</div>');
   return h;
@@ -284,10 +284,18 @@ function sitemapPage(tpl, allDocs) {
   return setHead(h, { title: 'Sitemap – All Federal Board and Punjab Board Notes, Books and Study Material | StudyLeem', desc: 'Browse every free FBISE note, book, exercise and study PDF on StudyLeem by class (5-12), subject and type.', kw: 'StudyLeem sitemap, FBISE notes list, FBISE books list', canonical: '/sitemap', ld: [crumbLd([['Home', '/'], ['Sitemap', '/sitemap']])] });
 }
 
+function homePage(tpl, docs) {
+  const by = d => [...d].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  const put = (h, id, items) => items.length ? h.replace(new RegExp('(id="' + id + '">)<div class="loading">[^<]*</div>'), (x, open) => open + list(items)) : h;
+  let h = put(tpl, 'notesRow', by(docs.filter(m => m.type === 'notes')).slice(0, 12));
+  h = put(h, 'booksRow', by(docs.filter(m => m.type === 'books' && m.chapterSlug)).slice(0, 12));
+  return put(h, 'latestMaterials', by(docs.filter(m => m.chapterSlug)).slice(0, 12));
+}
+
 /* ───── handler ───── */
 module.exports = async (req, res) => {
   const q = req.query || {}, kind = String(q.kind || ''), board = boardOf(q);
-  const file = { hub: 'fbise-hub.html', item: 'material.html', class: 'fbise-subject.html', type: 'fbise-all.html', board: 'fbise.html', sitemap: 'fbise-hub.html' }[kind];
+  const file = { home: 'home.html', hub: 'fbise-hub.html', item: 'material.html', class: 'fbise-subject.html', type: 'fbise-all.html', board: 'fbise.html', sitemap: 'fbise-hub.html' }[kind];
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   if (!file) { res.status(404).send('Not found'); return; }
   let tpl;
@@ -306,12 +314,13 @@ module.exports = async (req, res) => {
     else if (kind === 'class' && /^(5|6|7|8|9|10|11|12)$/.test(c)) html = classPage(tpl, docs, c);
     else if (kind === 'type' && /^[a-z0-9][a-z0-9-]{1,40}$/.test(type)) html = typePage(tpl, docs, type, board);
     else if (kind === 'board') html = tpl;                                   // the board's landing page (/punjab): the template, written for the board
+    else if (kind === 'home') html = homePage(tpl, docs);
     else if (kind === 'sitemap') html = sitemapPage(tpl, docs);
     if (!html) {                       // unknown class/subject/item: real 404 (not a "soft 404") with noindex
       status = 404;
       html = setHead(tpl, { title: 'Page not found | StudyLeem', desc: 'This study material page was not found on StudyLeem.', kw: 'StudyLeem', canonical: '/fbise', robots: 'noindex,follow' });
     }
-    if (kind !== 'sitemap') html = boardize(html, board);
+    if (kind !== 'sitemap' && kind !== 'home') html = boardize(html, board);
     html = withSocial(html, links);
     res.setHeader('Cache-Control', status === 200 ? 'public, s-maxage=1800, stale-while-revalidate=86400' : 'public, s-maxage=60');
     res.status(status).send(html);
