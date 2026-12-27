@@ -119,7 +119,7 @@ function setHead(html, o) {
 }
 function swap(html, from, to) { return html.includes(from) ? html.replace(from, () => to) : html; }
 const crumbLd = list => ({ '@type': 'BreadcrumbList', itemListElement: list.map((b, i) => ({ '@type': 'ListItem', position: i + 1, name: b[0], item: SITE + b[1] })) });
-const list = items => '<ul class="ssr-list">' + items.map(m => `<li><a href="${esc(itemHref(m))}">${esc(itemLabel(m) === m.title ? m.title : itemLabel(m) + ' – ' + m.title)}</a>${english(m.description) ? ' – ' + esc(english(m.description).slice(0, 140)) : ''}</li>`).join('') + '</ul>';
+const list = items => '<ul class="ssr-list">' + items.map(m => `<li><a href="${esc(itemHref(m))}">${esc(itemLabel(m) === m.title ? m.title : itemLabel(m) + ' – ' + m.title)}</a> <span class="session-tag">Session ${esc(m.session || '2026-27')}</span>${english(m.description) ? ' – ' + esc(english(m.description).slice(0, 140)) : ''}</li>`).join('') + '</ul>';
 
 /* ───── boards: the builders below write Federal Board (/fbise) text; other boards are produced from it ───── */
 const BOARD_TEXT = {
@@ -139,30 +139,34 @@ function boardize(html, board) {
     .replace(/(<nav class="ft-col" aria-label="Class \d+">[\s\S]*?<\/h3>)<ul>[\s\S]*?<\/ul>/g, '$1')
     .replace(/(<a href="\/fbise\/(?:9|10|11|12)" class="class-card">[\s\S]*?<h3>[^<]*<\/h3>\s*<p>)[^<]*(<\/p>)/g, '$1Punjab Board Notes &amp; Books$2')
     .replace(/HSSC Part 2/g, 'Intermediate Part 2').replace(/HSSC Part 1/g, 'Intermediate Part 1').replace(/SSC Part 2/g, 'Matric Part 2').replace(/SSC Part 1/g, 'Matric Part 1')
-    .replace(/SSC Part-II/g, 'Matric Part-II').replace(/SSC Part-I/g, 'Matric Part-I')
     .replace(/HSSC Part-II/g, 'Intermediate Part-II').replace(/HSSC Part-I/g, 'Intermediate Part-I')
+    .replace(/SSC Part-II/g, 'Matric Part-II').replace(/SSC Part-I/g, 'Matric Part-I')
+    .replace(/Punjab Board(?: \(BISE Punjab\))? Punjab Board/g, 'Punjab Board')
     .replace(/\/fbise(?=[\/"'?#<\s&]|$)/g, '/punjab');
 }
 const boardOf = q => (String((q && q.board) || '').toLowerCase() === 'punjab' ? 'punjab' : 'federal');
 
 /* ───── social links (admin panel -> Firestore siteSettings/social), cached 10 minutes ───── */
-const SOCIAL_IDS = ['facebook', 'instagram', 'youtube', 'tiktok', 'x', 'whatsapp'];
-let socCache = { t: 0, v: {} };
+let socCache = { t: 0, v: [] };
 async function socialLinks() {
   if (Date.now() - socCache.t < 600000) return socCache.v;
-  const v = {};
+  let v = [];
   try {
     const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/siteSettings/social?key=${KEY}`, { headers: { Referer: SITE + '/' } });
-    if (r.ok) { const j = await r.json(), f = j.fields || {}; SOCIAL_IDS.forEach(k => { const u = f[k] && f[k].stringValue ? String(f[k].stringValue).trim() : ''; if (/^https:\/\/[^\s"'<>]+$/i.test(u)) v[k] = u; }); }
+    if (r.ok) {
+      const f = (await r.json()).fields || {}, str = x => String((x && x.stringValue) || '').trim();
+      v = f.links ? ((f.links.arrayValue || {}).values || []).map(x => ({ title: str(x.mapValue.fields.title), url: str(x.mapValue.fields.url) }))
+        : ['facebook', 'instagram', 'youtube', 'tiktok', 'x', 'whatsapp'].map(k => ({ title: k, url: str(f[k]) }));
+      v = v.filter(l => l.title && /^https:\/\/[^\s"'<>]+$/i.test(l.url));
+    }
   } catch (_) {}
   socCache = { t: Date.now(), v };
   return v;
 }
-const SOCIAL_NAMES = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok', x: 'X (Twitter)', whatsapp: 'WhatsApp channel' };
 function withSocial(html, links) {
-  const ids = Object.keys(links); if (!ids.length) return html;
-  const ld = `<script type="application/ld+json" id="sl-social-ld">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', '@id': SITE + '/#org', name: 'StudyLeem', url: SITE + '/', logo: SITE + '/logo.png', sameAs: ids.map(k => links[k]) }).replace(/</g, '\\u003c')}</script>`;
-  const box = `<div class="ft-social" id="ftSocial" aria-label="StudyLeem on social media"><span class="ft-social-t">Follow StudyLeem</span>${ids.map(k => `<a class="sl-soc sl-soc-${k}" href="${esc(links[k])}" target="_blank" rel="me noopener" aria-label="StudyLeem on ${SOCIAL_NAMES[k]}" title="${SOCIAL_NAMES[k]}">${SOCIAL_NAMES[k]}</a>`).join('')}</div>`;
+  if (!links.length) return html;
+  const ld = `<script type="application/ld+json" id="sl-social-ld">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', '@id': SITE + '/#org', name: 'StudyLeem', url: SITE + '/', logo: SITE + '/logo.png', sameAs: links.map(l => l.url) }).replace(/</g, '\\u003c')}</script>`;
+  const box = `<div class="ft-social" id="ftSocial" aria-label="StudyLeem on social media"><span class="ft-social-t">Follow StudyLeem</span>${links.map(l => `<a class="sl-soc" href="${esc(l.url)}" target="_blank" rel="me noopener">${esc(l.title)}</a>`).join('')}</div>`;
   let h = html.includes('</head>') ? html.replace('</head>', () => ld + '\n</head>') : html;
   return h.includes('<div class="ft-about">') ? h.replace(/(<div class="ft-about">[\s\S]*?)(<\/div>)/, (m, a, b) => a + box + b) : h;
 }
