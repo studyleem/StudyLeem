@@ -72,12 +72,12 @@ const itemHref = m => `/fbise/${m.class}/${m.subjectSlug}/${m.type}/${itemSlug(m
 function itemLabel(m) {
   if (m.type === 'notes') {
     if (m.contentType === 'exercise') return m.review ? `Review Exercise ${m.chapterNumber}` : `Exercise ${m.chapterNumber}.${m.exerciseNumber || ''}`;
-    return m.chapterNumber != null ? `Chapter ${m.chapterNumber}` : 'Notes';
+    return m.chapterNumber != null ? `Chapter ${m.chapterNumber}` : (m.title || 'Notes');
   }
   if (isLegacyBook(m)) return 'Full Textbook';
   return typeLabel(m) + (m.chapterNumber != null ? ` · Chapter ${m.chapterNumber}` : '') + (m.exerciseNumber != null ? ` · Ex ${m.exerciseNumber}` : '');
 }
-const cmp = (a, b) => ((a.chapterNumber || 0) - (b.chapterNumber || 0)) || ((a.review ? 9999 : a.exerciseNumber || 0) - (b.review ? 9999 : b.exerciseNumber || 0)) || String(a.title).localeCompare(String(b.title));
+const cmp = (a, b) => ((a.chapterNumber || 0) - (b.chapterNumber || 0)) || ((a.review ? 9999 : a.exerciseNumber || 0) - (b.review ? 9999 : b.exerciseNumber || 0)) || String(a.title).localeCompare(String(b.title), undefined, { numeric: true });
 const english = d => String(d || '').split(' | ')[0].trim();
 function groupTypes(list) {
   const map = {};
