@@ -96,7 +96,7 @@ export const itemHref = m => `${_base(m.board || _curKey())}/${m.class}/${m.subj
 export function itemLabel(m) {
   if (m.type === 'notes') {
     if (m.contentType === 'exercise') return m.review ? `Review Exercise ${m.chapterNumber}` : `Exercise ${m.chapterNumber}.${m.exerciseNumber || ''}`;
-    return m.chapterNumber != null && m.chapterNumber !== '' ? `Chapter ${m.chapterNumber}` : 'Notes';
+    return m.chapterNumber != null && m.chapterNumber !== '' ? `Chapter ${m.chapterNumber}` : (m.title || 'Notes');
   }
   if (isLegacyBook(m)) return 'Full Textbook';
   let s = label(m.type, m.typeLabel);
@@ -108,14 +108,14 @@ export function itemLabel(m) {
 export function tabLabel(m) {
   if (m.type === 'notes' && m.contentType === 'exercise') return m.review ? `Review ${m.chapterNumber}` : `Ex ${m.chapterNumber}.${m.exerciseNumber || ''}`;
   if (m.chapterNumber != null && m.chapterNumber !== '') return `Ch ${m.chapterNumber}` + (m.type !== 'notes' && m.exerciseNumber != null && m.exerciseNumber !== '' ? '.' + m.exerciseNumber : '');
-  return m.type === 'notes' ? 'Notes' : 'Item';
+  return m.title || (m.type === 'notes' ? 'Notes' : 'Item');
 }
 /** Sort: chapter number, then exercise number (review last), then title. */
 export function compareItems(a, b) {
   const nA = Number(a.chapterNumber) || 0, nB = Number(b.chapterNumber) || 0;
   if (nA !== nB) return nA - nB;
   const eA = a.review ? 9999 : Number(a.exerciseNumber) || 0, eB = b.review ? 9999 : Number(b.exerciseNumber) || 0;
-  return eA - eB || String(a.title || '').localeCompare(String(b.title || ''));
+  return eA - eB || String(a.title || '').localeCompare(String(b.title || ''), undefined, { numeric: true });
 }
 
 export const SLT = { hubHref, DEFAULTS, resolve, isValidType, label, icon, tag, badge, session, typesFrom, isLegacyBook, genericSlug, itemSlug, itemHref, itemLabel, tabLabel, compareItems, toSlug };

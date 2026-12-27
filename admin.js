@@ -625,6 +625,8 @@ var NC_SUBJECTS = {
   'Islamiat': ['islamiat', 'islamiyat', 'islamic studies', '\u0627\u0633\u0644\u0627\u0645\u06cc\u0627\u062a'],
   'Pakistan Studies': ['pakistan studies', 'pak studies', '\u0645\u0637\u0627\u0644\u0639\u06c1 \u067e\u0627\u06a9\u0633\u062a\u0627\u0646'],
   'Economics': ['economics', '\u0645\u0639\u0627\u0634\u06cc\u0627\u062a'], 'Statistics': ['statistics', '\u0634\u0645\u0627\u0631\u06cc\u0627\u062a'],
+  'Tarjuma Tul Quran': ['tarjuma tul quran', 'tarjama tul quran', 'tarjuma ul quran', 'tarjama ul quran', 'tarjumatul quran', 'tarjamatul quran', 'tarjama quran', 'ترجمۃ القرآن', 'ترجمہ القرآن'],
+  'History': ['history', 'تاریخ'], 'Geography': ['geography', 'جغرافیہ'], 'Science': ['general science', 'science', 'سائنس'],
   'Education': ['education', '\u062a\u0639\u0644\u06cc\u0645'], 'Civics': ['civics', '\u0634\u06c1\u0631\u06cc\u062a']
 };
 var NC_TYPE_LOOKUP = [], NC_SUBJ_LOOKUP = [];
@@ -636,6 +638,50 @@ function ncNorm(x) { return String(x).replace(/[_\-]+/g, ' ').replace(/\s+/g, ' 
 function ncSlug(x) { x = String(x || '').toLowerCase().replace(/\s+/g, '-'); return x.replace(/[^a-z0-9\-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, ''); }
 function ncEq(a, b) { for (var i = 0; i < b.length; i++) { if (i >= a.length || String(a[i]).toLowerCase() !== b[i]) return false; } return true; }
 function nameCheck(fileName) {
+  let s = String(fileName || '').replace(/\.pdf$/i, '').trim().replace(/\s*\(\d{1,2}\)\s*$/, '');
+  let tail = '', replace = '';
+  if (/[\s_-]+replace$/i.test(s)) { replace = '-REPLACE'; s = s.replace(/[\s_-]+replace$/i, ''); }
+  const br = s.match(/\s*[\[(][^\[\]()]+[\])]\s*$/);
+  if (br) { tail = ' ' + br[0].trim(); s = s.slice(0, br.index); }
+  const t = ncNorm(s).split(' ').filter(Boolean);
+  if (!tail) {
+    const hit = NC_TYPE_LOOKUP.find(x => t.length > x.tk.length && ncEq(t.slice(-x.tk.length), x.tk));
+    if (hit) tail = '-' + t.splice(-hit.tk.length).join('-');
+  }
+
+  // where the subject ends
+  let end = 0;
+  for (let i = 0; i < t.length && !end; i++) {
+    const sub = NC_SUBJ_LOOKUP.find(x => t.length - i >= x.tk.length && ncEq(t.slice(i), x.tk));
+    if (sub) end = i + sub.tk.length;
+  }
+
+  // Urdu / English version: right after the subject, or at the end after a chapter number
+  let medium = '';
+  if (end) {
+    const isMed = w => /^(urdu|english|اردو)$/i.test(w || '');
+    let last = t.length - 1;
+    if (/^medium$/i.test(t[last])) last--;
+    const at = isMed(t[end]) ? end : (last > end && isMed(t[last]) && /\d$/.test(t[last - 1])) ? last : -1;
+    if (at >= 0) {
+      medium = /^english$/i.test(t[at]) ? 'English' : 'Urdu';
+      t.splice(at, /^medium$/i.test(t[at + 1] || '') ? 2 : 1);
+    }
+  }
+
+  // poems and surahs need no chapter number and no type word
+  const NAMED = { nazam: 'Nazam', nazm: 'Nazm', ghazal: 'Ghazal', gazal: 'Ghazal', poem: 'Poem', surah: 'Surah', surat: 'Surah', sura: 'Surah',
+    'نظم': 'Nazam', 'غزل': 'Ghazal', 'سورہ': 'Surah', 'سورۃ': 'Surah', 'سورت': 'Surah' };
+  for (let i = end; i < t.length; i++) {
+    const word = NAMED[t[i].toLowerCase()];
+    if (word && (!end || i === end)) { t[i] = word; if (!tail) tail = '-Notes'; break; }
+  }
+
+  const c = nameCheckBase(t.join('-') + tail + replace);
+  if (c.ok && medium === 'Urdu' && c.info.subject !== 'Urdu') c.info.subject += ' (Urdu)';
+  return c;
+}
+function nameCheckBase(fileName) {
   var s = String(fileName || '').replace(/\.pdf$/i, '').trim();
   if (/[\s_-]+replace$/i.test(s)) s = s.replace(/[\s_-]+replace$/i, '');
   var typ = null, br = /[\[(]\s*([^\])]+?)\s*[\])]\s*$/.exec(s);
