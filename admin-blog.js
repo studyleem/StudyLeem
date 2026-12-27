@@ -22,13 +22,18 @@ function renderBlog(list) {
       <td>${p.source === 'auto-blog' ? 'AI (auto)' : 'Admin'}</td>
       <td>${date}</td>
       <td><div class="table-actions">
-        <button class="btn btn-secondary btn-sm" onclick="editBlog('${p.slug}')">Edit</button>
-        <button class="btn btn-secondary btn-sm" onclick="toggleBlog('${p.slug}')">${pub ? 'Unpublish' : 'Publish'}</button>
+        <button class="btn btn-secondary btn-sm" data-blog-edit="${escHtml(p.slug)}">Edit</button>
+        <button class="btn btn-secondary btn-sm" data-blog-toggle="${escHtml(p.slug)}">${pub ? 'Unpublish' : 'Publish'}</button>
         <a class="btn btn-secondary btn-sm" href="/blog/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener">View</a>
-        <button class="btn btn-danger btn-sm" onclick="deleteBlog('${p.slug}')">Delete</button>
+        <button class="btn btn-danger btn-sm" data-blog-del="${escHtml(p.slug)}">Delete</button>
       </div></td></tr>`;
   }).join('');
 }
+document.addEventListener('click', e => {
+  const ed = e.target.closest && e.target.closest('[data-blog-edit]'); if (ed) return editBlog(ed.dataset.blogEdit);
+  const tg = e.target.closest && e.target.closest('[data-blog-toggle]'); if (tg) return toggleBlog(tg.dataset.blogToggle);
+  const dl = e.target.closest && e.target.closest('[data-blog-del]'); if (dl) return deleteBlog(dl.dataset.blogDel);
+});
 function filterBlog() {
   const q = $b('searchBlog').value.toLowerCase(), s = $b('filterBlogStatus').value;
   renderBlog(allBlog.filter(p => (!s || p.status === s) && (!q || (p.title + ' ' + p.slug + ' ' + (p.category || '')).toLowerCase().includes(q))));

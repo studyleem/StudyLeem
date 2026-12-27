@@ -53,13 +53,24 @@
   }
 
   function api(path, payload) {
+    var lim = window.LeemLimit;
+    if (lim) {
+      var st = lim.status();
+      if (st.locked) return Promise.reject(new Error('Free limit reached (' + st.max + '/' + st.max + ' used). Resets in ' + lim.fmt(st.wait) + '.'));
+      lim.consume();
+      if (window.__slLimitNote) window.__slLimitNote.refresh();
+    }
     return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (d) {
         if (!d) throw new Error((r.status === 504 || r.status === 502 ? 'LeemAI took too long to answer. Please try again (for big papers or many questions, use fewer).' : 'Unexpected server response (HTTP ' + r.status + '). Please try again.'));
         if (!r.ok) throw new Error(d.detail || 'Something went wrong. Please try again.');
         return d;
       });
-    }, function () { throw new Error('Could not connect to LeemAI. Please check your internet connection.'); });
+    }, function () { throw new Error('Could not connect to LeemAI. Please check your internet connection.'); })
+    .catch(function (err) {
+      if (lim) { lim.refund(); if (window.__slLimitNote) window.__slLimitNote.refresh(); }
+      throw err;
+    });
   }
   function ctx() { return { cls: ($('ctxClass') || {}).value || '10', subject: ($('ctxSubject') || {}).value || 'all' }; }
 

@@ -39,6 +39,11 @@ service cloud.firestore {
       allow read, create, update, delete: if isAdmin();
     }
 
+    /* page-1 preview images for the Name Approvals tab */
+    match /renameThumbs/{tid} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
     /* ───────── blog ─────────
        Visitors can read PUBLISHED posts only (queries must filter status == 'published', as the site does).
        Admin can read drafts and write. */

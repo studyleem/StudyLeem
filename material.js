@@ -69,6 +69,8 @@
     var same = (siblings || []).filter(function (m) { return m.type === cur.type && m.id !== cur.id; }).sort(SLT.compareItems).slice(0, 24);
     var others = SLT.typesFrom(siblings || []).filter(function (t) { return t.slug !== cur.type; });
     var lm = 'data-lm-class="' + esc(cur.class) + '" data-lm-subject="' + esc(cur.subject) + '"';
+    var sumParas = String(cur.summary || '').trim().split(/\n+/).map(function (p) { return p.trim(); }).filter(Boolean);
+    var sumHtml = sumParas.length ? '<h2>Chapter &amp; PDF Summary</h2><div class="sp-summary">' + sumParas.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' : '';
     var faq = faqItems(S, C, T).map(function (f) { return '<details><summary>' + f[0] + '</summary><p>' + f[1] + '</p></details>'; }).join('');
     $('matInfo').innerHTML =
       (cur.summary ? '<h2>Summary</h2><p style="white-space:pre-line">' + esc(cur.summary) + '</p>' : '') +
@@ -77,6 +79,7 @@
         '<p><b>' + esc(cur.title) + '</b> – ' + (en ? esc(en) : 'free ' + BOARD.short + ' ' + S + ' ' + T.toLowerCase() + ' for Class ' + C + '.') + '</p>' +
         (ur ? '<p class="mat-urdu" dir="rtl" lang="ur">' + esc(ur) + '</p>' : '') +
         '<p>' + SLC.typeAbout(cur.type, typeLab) + '</p></div>' +
+      sumHtml +
       '<h2>Details</h2><dl class="mat-details">' + rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>' +
       '<h2>How to use this ' + T + ' PDF</h2><ol class="sp-steps">' + how + '</ol>' +
       '<h2>About Class ' + C + ' ' + S + '</h2><p>' + SLC.subjectBlurb(cur.subjectSlug || toSlug(cur.subject)) + ' This is part of the <a href="' + SLT.hubHref(cur.class, cur.subjectSlug || toSlug(cur.subject)) + '">Class ' + C + ' ' + S + ' study material</a> on StudyLeem for ' + esc(ci.stage) + ' students.</p>' +

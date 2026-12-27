@@ -13,8 +13,9 @@
  *
  * Drop a PDF into the Drive folder "StudyLeem Uploads" and, within ~5 minutes, it is:
  *   shared (anyone with link) -> described by Gemini (English + Urdu) -> saved to Firestore `materials`
- * Uses a Firebase service account. NOTHING goes live by itself: every PDF is saved to the Firestore collection `pendingMaterials`
- * and only appears on the website after YOU approve it in the admin panel (Approvals). Safe against duplicates.
+ * Uses a Firebase service account. The approval happens EARLIER, in the admin panel > Name Approvals (you approve / edit the file NAME
+ * before the PDF is renamed and rebranded). A PDF that reaches this folder is published straight to the Firestore collection `materials`.
+ * Safe against duplicates.
  *
  * v3: CLASSES 5-12, and the chapter TITLE IS OPTIONAL.
  *   Class-5-Science-Ch1-Notes.pdf  /  Class-9-Physics-Chapter-1.pdf  /  Physics Chapter 1 - 9th Class.pdf  /  9th-Class-Physics-Ch-1.pdf
@@ -196,7 +197,7 @@ function processNewFiles() {
           move_(file, done); p.deleteProperty(tkey); report.ok.push(`${info.typeLabel}: ${info.label} (replaced)  -  ${ai0.seoTitle}`); continue;
         }
         if (!clash && info.replace) Logger.log('  nothing to replace on the site yet - publishing as a new item');
-        if (clash && clash !== docId) { move_(file, dupes); report.dupe.push(`${name}: same item already exists on the site or is waiting for your approval (${clash}). To replace it, rename the file to end with -REPLACE.pdf`); continue; }
+        if (clash && clash !== docId) { move_(file, dupes); report.dupe.push(`${name}: same item already exists on the site (${clash}). To replace it, rename the file to end with -REPLACE.pdf`); continue; }
         if (clash === docId) { move_(file, done); continue; }
 
         const ai = aiText_(info);
@@ -216,7 +217,7 @@ function processNewFiles() {
     }
   } finally { lock.releaseLock(); }
 
-  Logger.log('Run finished: sent for approval ' + report.ok.length + ', errors ' + report.err.length + ', duplicates ' + report.dupe.length);
+  Logger.log('Run finished: published ' + report.ok.length + ', errors ' + report.err.length + ', duplicates ' + report.dupe.length);
   if (report.ok.length || report.err.length || report.dupe.length) mail_(report);
 }
 
@@ -323,7 +324,7 @@ function findSubject_(tokens) {
 const CLASS_MIN_ = 5, CLASS_MAX_ = 12;
 const CH_WORD_ = '(?:ch(?:ap(?:ter)?)?|unit|lesson|باب|سبق)';
 
-function parseName_(fileName, folderHint) {
+function parseNameBase_(fileName, folderHint) {
   const fail = reason => ({ ok: false, reason });
   let s = String(fileName).replace(/\.pdf$/i, '').trim();
   s = s.replace(/\s*\(\d{1,2}\)\s*$/, '');                      // "file (1).pdf" copies made by browsers
@@ -398,6 +399,77 @@ function parseName_(fileName, folderHint) {
   name = name ? tc_(name) : '';
 
   return build_({ cls, subject, typeObj, marker, ch, ex, name, replace });
+}
+
+/* ───────────────────────── extra naming rules ─────────────────────────
+ *   Urdu version : Class-9-Pakistan-Studies-Urdu-Book      -> subject "Pakistan Studies (Urdu)"
+ *   No chapter   : Class-9-Urdu-Ghazal-2  /  Class-9-Urdu-Nazam-Hamd   -> published as Notes
+ *   Surahs       : Class-9-Tarjama-ul-Quran-Surah-Al-Anfal */
+function parseName_(fileName, folderHint) {
+  addSubjects_();
+  let s = String(fileName).replace(/\.pdf$/i, '').trim().replace(/\s*\(\d{1,2}\)\s*$/, '');
+  let tail = '', replace = '';
+  if (/[\s_-]+replace$/i.test(s)) { replace = '-REPLACE'; s = s.replace(/[\s_-]+replace$/i, ''); }
+  const br = s.match(/\s*[\[(][^\[\]()]+[\])]\s*$/);
+  if (br) { tail = ' ' + br[0].trim(); s = s.slice(0, br.index); }
+  const t = normText_(s).split(' ').filter(Boolean);
+  if (!tail) {
+    const hit = TYPE_LOOKUP_.find(x => t.length > x.tokens.length && tokensEq_(t.slice(-x.tokens.length), x.tokens));
+    if (hit) tail = '-' + t.splice(-hit.tokens.length).join('-');
+  }
+
+  // where the subject ends
+  let end = 0;
+  for (let i = 0; i < t.length && !end; i++) {
+    const sub = SUBJECT_LOOKUP_.find(x => t.length - i >= x.tokens.length && tokensEq_(t.slice(i), x.tokens));
+    if (sub) end = i + sub.tokens.length;
+  }
+
+  // Urdu / English version: right after the subject, or at the end after a chapter number
+  let medium = '';
+  if (end) {
+    const isMed = w => /^(urdu|english|اردو)$/i.test(w || '');
+    let last = t.length - 1;
+    if (/^medium$/i.test(t[last])) last--;
+    const at = isMed(t[end]) ? end : (last > end && isMed(t[last]) && /\d$/.test(t[last - 1])) ? last : -1;
+    if (at >= 0) {
+      medium = /^english$/i.test(t[at]) ? 'English' : 'Urdu';
+      t.splice(at, /^medium$/i.test(t[at + 1] || '') ? 2 : 1);
+    }
+  }
+
+  // poems and surahs need no chapter number and no type word
+  const NAMED = { nazam: 'Nazam', nazm: 'Nazm', ghazal: 'Ghazal', gazal: 'Ghazal', poem: 'Poem', surah: 'Surah', surat: 'Surah', sura: 'Surah',
+    'نظم': 'Nazam', 'غزل': 'Ghazal', 'سورہ': 'Surah', 'سورۃ': 'Surah', 'سورت': 'Surah' };
+  for (let i = end; i < t.length; i++) {
+    const word = NAMED[t[i].toLowerCase()];
+    if (word && (!end || i === end)) { t[i] = word; if (!tail) tail = '-Notes'; break; }
+  }
+
+  const info = parseNameBase_(t.join('-') + tail + replace, folderHint);
+  if (info.ok && medium === 'Urdu' && info.subject !== 'Urdu') {   // English is the normal version: no suffix
+    const name = info.subject + ' (Urdu)';
+    info.title = info.title.replace(info.subject, name);
+    info.label = info.label.replace(info.subject, name);
+    info.subject = name;
+    info.subjectSlug += '-urdu';
+  }
+  return info;
+}
+
+// subjects the Federal script does not list; names already listed are left alone
+function addSubjects_() {
+  const extra = {
+    'Tarjuma Tul Quran': ['tarjuma tul quran', 'tarjama tul quran', 'tarjuma ul quran', 'tarjama ul quran', 'tarjumatul quran', 'tarjamatul quran', 'tarjama quran', 'ترجمۃ القرآن', 'ترجمہ القرآن'],
+    'History': ['history', 'تاریخ'], 'Geography': ['geography', 'جغرافیہ'], 'Science': ['general science', 'science', 'سائنس']
+  };
+  let added = false;
+  Object.keys(extra).forEach(name => {
+    if (SUBJECT_LOOKUP_.some(x => x.name === name)) return;
+    extra[name].forEach(w => SUBJECT_LOOKUP_.push({ name, tokens: w.split(' ') }));
+    added = true;
+  });
+  if (added) SUBJECT_LOOKUP_.sort((a, b) => b.tokens.length - a.tokens.length);
 }
 
 function build_(o) {
@@ -596,32 +668,30 @@ function findExisting_(i) {
   return '';
 }
 
-/** Saves the item to the APPROVAL QUEUE (pendingMaterials). It is not public until the admin approves it. 409 = already queued. */
+/** Publishes the item straight to the website (its name was approved in Name Approvals). 409 = already published. */
 function createMaterial_(docId, i, ai, fileId) {
+  const now = new Date();
   const fields = {
-    board: V_(CFG.BOARD),
-    type: V_(i.type), typeLabel: V_(i.typeLabel), contentType: V_(i.contentType), title: V_(i.title), seoTitle: V_(ai.seoTitle),
-    class: V_(i.cls), subject: V_(i.subject), subjectSlug: V_(i.subjectSlug),
+    board: V_(CFG.BOARD), type: V_(i.type), typeLabel: V_(i.typeLabel), contentType: V_(i.contentType), title: V_(i.title), seoTitle: V_(ai.seoTitle),
+    class: V_(String(i.cls)), subject: V_(i.subject), subjectSlug: V_(i.subjectSlug),
     chapterNumber: V_(i.chapterNumber), exerciseNumber: V_(i.exerciseNumber), review: V_(!!i.review),
     chapterTitle: V_(i.kind === 'book' ? null : i.title), chapterSlug: V_(i.chapterSlug),
     coverImage: V_(thumbUrl_(fileId)), pdfLink: V_(`https://drive.google.com/file/d/${fileId}/view`),
-    description: V_(ai.description), source: V_('auto-publisher'), createdAt: V_(new Date()),
-    status: V_('pending'), action: V_('create'), targetId: V_(docId)
+    description: V_(ai.description), source: V_('auto-publisher'), approvedAt: V_(now), createdAt: V_(now), session: V_('2026-27')
   };
-  const r = fsCall_('post', fsBase_() + '/pendingMaterials?documentId=' + encodeURIComponent(docId), { fields });
+  const r = fsCall_('post', fsBase_() + '/materials?documentId=' + encodeURIComponent(docId), { fields });
   if (r.code === 200) return 'created';
   if (r.code === 409) return 'exists';
   throw new Error('Firestore save ' + r.code + ': ' + r.text.slice(0, 250));
 }
 
-/** A replacement PDF for an existing item also waits for approval (pendingMaterials, action = replace). */
+/** A replacement PDF updates the item that is already on the site (pdf, cover, description). */
 function updateMaterial_(docId, ai, fileId, info) {
-  const i = info || {};
-  const fields = { action: V_('replace'), replaceId: V_(docId), status: V_('pending'), source: V_('auto-publisher'), createdAt: V_(new Date()),
-    board: V_(typeof CFG !== 'undefined' && CFG.BOARD ? CFG.BOARD : 'federal'), title: V_(i.title || docId), subject: V_(i.subject || ''), class: V_(i.cls || ''), type: V_(i.type || ''), typeLabel: V_(i.typeLabel || ''),
-    pdfLink: V_(`https://drive.google.com/file/d/${fileId}/view`), coverImage: V_(thumbUrl_(fileId)), description: V_(ai.description), seoTitle: V_(ai.seoTitle) };
-  const r = fsCall_('post', fsBase_() + '/pendingMaterials?documentId=' + encodeURIComponent('rep_' + fileId), { fields });
-  if (r.code !== 200 && r.code !== 409) throw new Error('Firestore queue ' + r.code + ': ' + r.text.slice(0, 250));
+  const fields = { pdfLink: V_(`https://drive.google.com/file/d/${fileId}/view`), coverImage: V_(thumbUrl_(fileId)),
+    description: V_(ai.description), seoTitle: V_(ai.seoTitle), updatedAt: V_(new Date()), session: V_('2026-27') };
+  const mask = Object.keys(fields).map(k => 'updateMask.fieldPaths=' + k).join('&');
+  const r = fsCall_('patch', fsBase_() + '/materials/' + encodeURIComponent(docId) + '?' + mask + '&currentDocument.exists=true', { fields });
+  if (r.code !== 200) throw new Error('Firestore update ' + r.code + ': ' + r.text.slice(0, 250));
 }
 
 /* ───────────────────────── e-mail report ───────────────────────── */
@@ -630,8 +700,8 @@ function mail_(rep) {
   try {
     const to = props_().getProperty('NOTIFY_EMAIL') || Session.getEffectiveUser().getEmail();
     const parts = [];
-    if (rep.ok.length)   parts.push('WAITING FOR YOUR APPROVAL (' + rep.ok.length + ') - open the admin panel > Approvals to publish them:\n- ' + rep.ok.join('\n- '));
-    if (rep.dupe.length) parts.push('SKIPPED - already on the site or already waiting for approval (moved to "Duplicates"):\n- ' + rep.dupe.join('\n- '));
+    if (rep.ok.length)   parts.push('PUBLISHED ON THE WEBSITE (' + rep.ok.length + '):\n- ' + rep.ok.join('\n- '));
+    if (rep.dupe.length) parts.push('SKIPPED - already on the site (moved to "Duplicates"):\n- ' + rep.dupe.join('\n- '));
     if (rep.err.length)  parts.push('NEEDS YOUR ATTENTION (moved to "Needs attention"):\n- ' + rep.err.join('\n- ') + '\n\nRename the file using the patterns and move it back to "StudyLeem Uploads".');
     const head = 'Board: ' + CFG.BOARD_LONG + '\nWebsite: https://studyleem.vercel.app' + CFG.BOARD_PATH + '\n\n';
     MailApp.sendEmail(to, 'StudyLeem Auto-Publisher [' + CFG.BOARD_NAME + ']: ' + (rep.err.length ? 'action needed' : 'done'), head + parts.join('\n\n'));

@@ -42,9 +42,8 @@ module.exports = async (req, res) => {
       const subject = val(f.subject), slug = val(f.subjectSlug) || toSlug(subject);
       if (!slug) continue;
       const created = val(f.createdAt); const lastmod = created ? String(created).slice(0, 10) : '';
-      if (type !== 'notes' && type !== 'books') {            // pages of a custom type: /fbise/<type> and /fbise/<type>/<class>
+      if (type !== 'notes' && type !== 'books') {            // type landing page: /fbise/<type> (do not emit /:type/:class which 308-redirects to /:class)
         add(`${B}/${type}`, lastmod, '0.7', 'weekly');
-        add(`${B}/${type}/${cls}`, lastmod, '0.7', 'weekly');
       }
       add(`${B}/${cls}`, lastmod, '0.8', 'weekly');
       add(`${B}/${cls}/${slug}`, lastmod, '0.8', 'weekly');             // subject page: every type together
@@ -62,7 +61,7 @@ module.exports = async (req, res) => {
     const body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
       [...urls].map(([loc, o]) => `  <url><loc>${esc(loc)}</loc>${o.lastmod ? `<lastmod>${o.lastmod}</lastmod>` : ''}<changefreq>${o.freq}</changefreq><priority>${o.pri}</priority></url>`).join('\n') + '\n</urlset>\n';
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+    res.setHeader('Cache-Control', 'public, s-maxage=21600, stale-while-revalidate=86400');
     return res.status(200).send(body);
   } catch (e) {
     console.error('sitemap-materials', e && e.message);

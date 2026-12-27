@@ -45,9 +45,14 @@ function limiter(max, windowMs = 60000) {
   return function limited(ip) {
     const now = Date.now();
     const arr = (hits.get(ip) || []).filter(t => now - t < windowMs);
+    if (arr.length >= max) {
+      hits.set(ip, arr);
+      const waitSec = Math.max(1, Math.ceil((windowMs - (now - arr[0])) / 1000));
+      return waitSec;
+    }
     arr.push(now); hits.set(ip, arr);
     if (hits.size > 5000) hits.clear();
-    return arr.length > max;
+    return 0;
   };
 }
 
@@ -72,7 +77,14 @@ function guard(req, res, limited, opts = {}) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) { res.status(500).json({ detail: 'LeemAI is not configured yet (missing GEMINI_API_KEY).' }); return null; }
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
-  if (limited(ip)) { res.status(429).json({ detail: opts.busyMsg || 'Too many requests. Please wait a minute and try again.' }); return null; }
+  const waitSec = limited(ip);
+  if (waitSec) {
+    res.setHeader('Retry-After', String(waitSec));
+    const m = Math.floor(waitSec / 60), s = waitSec % 60;
+    const waitFmt = m ? `${m}m ${s}s` : `${s}s`;
+    res.status(429).json({ detail: opts.busyMsg || `Too many requests. Please wait ${waitFmt} and try again.`, retryAfter: waitSec });
+    return null;
+  }
   const body = bodyOf(req);
   const bk = String(body.board || '').toLowerCase();
   return { board: BOARD_KEYS.includes(bk) ? bk : 'federal', key, body };

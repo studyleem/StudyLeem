@@ -22,10 +22,23 @@ const toSlug = s => String(s || '').toLowerCase().replace(/\s+/g, '-').replace(/
 const titleCase = s => String(s).replace(/\b\w/g, c => c.toUpperCase());
 const val = f => f ? (f.stringValue ?? f.integerValue ?? f.doubleValue ?? f.booleanValue ?? f.timestampValue ?? null) : null;
 
-/* ───── data (cached 5 minutes per warm instance) ───── */
+function parseDoc(d) {
+  const f = d.fields || {}, m = { id: d.name.split('/').pop() };
+  FIELDS.forEach(k => { const v = val(f[k]); m[k] = (k === 'chapterNumber' || k === 'exerciseNumber') && v != null ? Number(v) : v; });
+  m.board = m.board === 'punjab' ? 'punjab' : 'federal';          // documents saved before boards existed are Federal Board
+  m.type = String(m.type || 'notes').toLowerCase();
+  m.class = String(m.class || '');
+  m.subjectSlug = m.subjectSlug || toSlug(m.subject);
+  return m;
+}
+
+/* ───── data (cached 30 minutes per warm instance to stay well inside Firestore free quota) ───── */
+const CACHE_TTL = 1800000;
 let cache = { t: 0, docs: null };
+const classCache = new Map();
+
 async function allMaterials() {
-  if (cache.docs && Date.now() - cache.t < 300000) return cache.docs;
+  if (cache.docs && Date.now() - cache.t < CACHE_TTL) return cache.docs;
   const docs = []; let token = '';
   for (let i = 0; i < 30; i++) {
     const url = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/materials?pageSize=300&key=${KEY}` +
@@ -33,19 +46,34 @@ async function allMaterials() {
     const r = await fetch(url, { headers: { Referer: SITE + '/' } });
     if (!r.ok) throw new Error('Firestore ' + r.status);
     const j = await r.json();
-    (j.documents || []).forEach(d => {
-      const f = d.fields || {}, m = { id: d.name.split('/').pop() };
-      FIELDS.forEach(k => { const v = val(f[k]); m[k] = (k === 'chapterNumber' || k === 'exerciseNumber') && v != null ? Number(v) : v; });
-      m.board = m.board === 'punjab' ? 'punjab' : 'federal';          // documents saved before boards existed are Federal Board
-      m.type = String(m.type || 'notes').toLowerCase();
-      m.class = String(m.class || '');
-      m.subjectSlug = m.subjectSlug || toSlug(m.subject);
-      docs.push(m);
-    });
+    (j.documents || []).forEach(d => docs.push(parseDoc(d)));
     if (!j.nextPageToken) break;
     token = j.nextPageToken;
   }
   cache = { t: Date.now(), docs };
+  return docs;
+}
+
+async function materialsByClass(cls) {
+  if (cache.docs && Date.now() - cache.t < CACHE_TTL) return cache.docs.filter(m => m.class === cls);
+  const hit = classCache.get(cls);
+  if (hit && Date.now() - hit.t < CACHE_TTL) return hit.docs;
+  const url = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents:runQuery?key=${KEY}`;
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Referer: SITE + '/' },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: 'materials' }],
+        select: { fields: FIELDS.map(fieldPath => ({ fieldPath })) },
+        where: { fieldFilter: { field: { fieldPath: 'class' }, op: 'EQUAL', value: { stringValue: String(cls) } } }
+      }
+    })
+  });
+  if (!r.ok) return allMaterials().then(d => d.filter(m => m.class === cls));
+  const rows = await r.json();
+  const docs = (Array.isArray(rows) ? rows : []).filter(x => x && x.document).map(x => parseDoc(x.document));
+  classCache.set(cls, { t: Date.now(), docs });
   return docs;
 }
 
@@ -305,13 +333,14 @@ module.exports = async (req, res) => {
   let tpl;
   try { tpl = readTemplate(file); } catch (e) { console.error(e.message); res.status(500).send('Template error'); return; }
   try {
-    const every = await allMaterials();
+    const c = String(q.class || ''), s = String(q.subject || '').toLowerCase(), type = String(q.type || '').toLowerCase(), slug = String(q.slug || '');
+    const punTooLow = board === 'punjab' && c && Number(c) < 9;
+    const needClassOnly = (kind === 'class' || kind === 'hub' || kind === 'item') && /^(5|6|7|8|9|10|11|12)$/.test(c);
+    const every = punTooLow ? [] : (kind === 'board' ? [] : (needClassOnly ? await materialsByClass(c) : await allMaterials()));
     const docs = kind === 'sitemap' ? every : every.filter(m => m.board === board);
     const links = await socialLinks();
-    const c = String(q.class || ''), s = String(q.subject || '').toLowerCase(), type = String(q.type || '').toLowerCase(), slug = String(q.slug || '');
     let html = null, status = 200;
     // Punjab Board study material exists for Class 9-12 only: Class 5-8 under /punjab is a real 404
-    const punTooLow = board === 'punjab' && c && Number(c) < 9;
     if (punTooLow) html = null;
     else if (kind === 'hub' && /^(5|6|7|8|9|10|11|12)$/.test(c) && s) html = hubPage(tpl, docs, c, s);
     else if (kind === 'item' && /^(5|6|7|8|9|10|11|12)$/.test(c) && s && type && slug) html = itemPage(tpl, docs, c, s, type, slug);
@@ -326,7 +355,7 @@ module.exports = async (req, res) => {
     }
     if (kind !== 'sitemap' && kind !== 'home') html = boardize(html, board);
     html = withSocial(html, links);
-    res.setHeader('Cache-Control', status === 200 ? 'public, s-maxage=1800, stale-while-revalidate=86400' : 'public, s-maxage=60');
+    res.setHeader('Cache-Control', status === 200 ? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'public, s-maxage=60');
     res.status(status).send(html);
   } catch (e) {
     console.error('page ssr', e && e.message);   // Firestore unreachable: serve the plain template, the browser scripts still work

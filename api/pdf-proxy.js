@@ -20,10 +20,20 @@ module.exports = async (req, res) => {
   let u; try { u = new URL(String(req.query.url || '')); } catch (_) { return res.status(400).json({ detail: 'Bad url' }); }
   if (!/^https?:$/.test(u.protocol)) return res.status(400).json({ detail: 'Bad url' });
   try {
-    const { address } = await dns.lookup(u.hostname);
-    if (privateIp(address)) return res.status(400).json({ detail: 'Blocked host' });
+    let cur = u, r = null;
+    for (let hop = 0; hop <= 3; hop++) {
+      if (!/^https?:$/.test(cur.protocol)) return res.status(400).json({ detail: 'Bad url' });
+      const { address } = await dns.lookup(cur.hostname);
+      if (privateIp(address)) return res.status(400).json({ detail: 'Blocked host' });
 
-    const r = await fetch(u.toString(), { redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; StudyLeemViewer/1.0)', 'Accept': 'application/pdf,*/*' } });
+      r = await fetch(cur.toString(), { redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; StudyLeemViewer/1.0)', 'Accept': 'application/pdf,*/*' } });
+      if (r.status >= 300 && r.status < 400 && r.headers.get('location')) {
+        cur = new URL(r.headers.get('location'), cur);
+        continue;
+      }
+      break;
+    }
+    if (!r || (r.status >= 300 && r.status < 400)) return res.status(502).json({ detail: 'Too many redirects' });
     if (!r.ok) return res.status(502).json({ detail: 'Source returned ' + r.status });
     const len = Number(r.headers.get('content-length') || 0);
     if (len > MAX_BYTES) return res.status(413).json({ detail: 'File too large' });

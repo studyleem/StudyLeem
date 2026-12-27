@@ -60,12 +60,12 @@ function friendly(e) {
   return e instanceof Error ? e : new Error(String(e));
 }
 
-/* ── tiny cache: public reads are cached 5 min to stay inside the free Firestore quota ── */
-const TTL = 5 * 60 * 1000, PFX = 'sl_cache_v2:';
+/* ── cache: public reads are cached 60 min to stay well inside the free Firestore 50k reads/day quota ── */
+const TTL = 60 * 60 * 1000, PFX = 'sl_cache_v3:';
 let _admin = false;
 const cacheGet = k => { try { const o = JSON.parse(localStorage.getItem(PFX + k)); return o && Date.now() - o.t < TTL ? o.v : null; } catch (_) { return null; } };
 const cacheSet = (k, v) => { try { localStorage.setItem(PFX + k, JSON.stringify({ t: Date.now(), v })); } catch (_) {} };
-const cacheClear = () => { try { Object.keys(localStorage).filter(k => k.startsWith(PFX)).forEach(k => localStorage.removeItem(k)); } catch (_) {} };
+const cacheClear = () => { try { Object.keys(localStorage).filter(k => k.startsWith(PFX) || k.startsWith('sl_cache_v2:')).forEach(k => localStorage.removeItem(k)); } catch (_) {} };
 
 async function cached(key, fn) {
   if (!_admin) { const hit = cacheGet(key); if (hit) return hit; }
@@ -84,8 +84,9 @@ function clean(b, base = {}) {
   if (b.board !== undefined) m.board = String(b.board || '').trim();
   if (b.contentType !== undefined) m.contentType = b.contentType;
   if (b.chapterSlug !== undefined) m.chapterSlug = b.chapterSlug ? toSlug(String(b.chapterSlug)).slice(0, 90) : null;
-  for (const [k, max] of [['title', 300], ['class', 4], ['subject', 200], ['chapterTitle', 300], ['coverImage', 2000], ['pdfLink', 2000], ['description', 5000]])
+  for (const [k, max] of [['title', 300], ['class', 4], ['subject', 200], ['chapterTitle', 300], ['coverImage', 2000], ['pdfLink', 2000], ['description', 5000], ['summary', 5000]])
     if (b[k] !== undefined) m[k] = str(String(b[k] ?? ''), max);
+  if (b.summary !== undefined) m.summaryDraft = null;
   if (b.chapterNumber !== undefined) m.chapterNumber = num(b.chapterNumber, v => parseInt(v, 10));
   if (b.exerciseNumber !== undefined) m.exerciseNumber = num(b.exerciseNumber, parseFloat);
   if (b.review !== undefined) m.review = !!b.review;
@@ -113,13 +114,16 @@ function finalize(m) {
   if (m.type === 'notes' && m.contentType !== 'exercise') m.review = false;
   if (m.review) m.exerciseNumber = null;          // a review exercise has no exercise number
   validate(m);
-  return {
+  const out = {
     board: m.board, type: m.type, typeLabel: m.typeLabel || SLT.label(m.type), contentType: m.contentType ?? null, title: m.title, class: String(m.class),
     subject: m.subject, subjectSlug: toSlug(m.subject),
     chapterNumber: m.chapterNumber ?? null, exerciseNumber: m.exerciseNumber ?? null, review: !!m.review,
     chapterTitle: m.chapterTitle ?? null, chapterSlug: chapterSlugOf(m),
     coverImage: m.coverImage || null, pdfLink: m.pdfLink || null, description: m.description || null
   };
+  if (m.summary !== undefined) out.summary = m.summary || null;
+  if (m.summaryDraft !== undefined) out.summaryDraft = m.summaryDraft || null;
+  return out;
 }
 
 /* a new-style item (any type except old notes / old single books) must have a slug nobody else uses in the same class + subject + type */
@@ -179,8 +183,21 @@ const DB = {
     return (await this.getByClass(c, board)).filter(m => m.subject === subject);
   },
   async getBySubjectSlug(c, slug, type, board) {
-    const all = await this.getByClass(c, board);
-    return all.filter(m => (m.subjectSlug || toSlug(m.subject)) === slug && (!type || type === 'all' || m.type === type));
+    try {
+      const classHit = !_admin && cacheGet('c' + c);
+      let list;
+      if (classHit) {
+        list = classHit.filter(m => (m.subjectSlug || toSlug(m.subject)) === slug);
+      } else {
+        list = await cached('cs_' + c + '_' + slug, async () => {
+          const s = await getDocs(query(collection(db, 'materials'), where('class', '==', String(c)), where('subjectSlug', '==', slug)));
+          if (!s.empty) return s.docs.map(fromDoc).sort((a, b) => b.createdAt - a.createdAt);
+          // Fallback for legacy docs missing subjectSlug
+          return (await this.getByClass(c, 'all')).filter(m => (m.subjectSlug || toSlug(m.subject)) === slug);
+        });
+      }
+      return only(list, board).filter(m => !type || type === 'all' || m.type === type);
+    } catch (e) { console.error('❌ Firestore:', e); return []; }
   },
   async getByChapterSlug(c, slug, ch, type, board) {
     const items = await this.getBySubjectSlug(c, slug, type, board);
@@ -188,8 +205,10 @@ const DB = {
   },
   async getById(id) {
     try {
-      const s = await getDoc(doc(db, 'materials', String(id)));
-      return s.exists() ? fromDoc(s) : null;
+      return await cached('id_' + id, async () => {
+        const s = await getDoc(doc(db, 'materials', String(id)));
+        return s.exists() ? fromDoc(s) : null;
+      });
     } catch (e) { console.error('❌ Firestore:', e); return null; }
   },
   async getTypes(board) { return SLT.typesFrom(await this.getAll(board)); },

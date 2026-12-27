@@ -194,7 +194,7 @@ function setupForms() {
       coverImage:  document.getElementById('editCoverImage').value.trim(),
       pdfLink:     document.getElementById('editPdfLink').value.trim(),
       description: document.getElementById('editDescription').value.trim(),
-      summary: document.getElementById('editSummary').value.trim()
+      summary:     document.getElementById('editSummary').value.trim()
     };
     updates.chapterNumber  = parseInt(document.getElementById('editChapterNumber').value) || null;
     updates.exerciseNumber = parseFloat(document.getElementById('editExerciseNumber').value) || null;
@@ -347,11 +347,11 @@ function renderTable(materials) {
       <td>Class ${m.class}</td>
       <td>${escHtml(m.subject)}</td>
       <td>${chEx}</td>
-      <td>${url ? `<a href="${url}" target="_blank" style="color:#2563eb;font-size:.78rem;">View ${ic('external')}</a>` : '—'}</td>
+      <td>${url ? `<a href="${escHtml(url)}" target="_blank" rel="noopener" style="color:#2563eb;font-size:.78rem;">View ${ic('external')}</a>` : '—'}</td>
       <td>
         <div class="table-actions">
-          <button class="btn btn-secondary btn-sm" onclick="editMaterial('${m.id}')">Edit</button>
-          <button class="btn btn-danger btn-sm"    onclick="deleteMaterial('${m.id}')">Delete</button>
+          <button class="btn btn-secondary btn-sm" data-mat-edit="${escHtml(m.id)}">Edit</button>
+          <button class="btn btn-danger btn-sm"    data-mat-del="${escHtml(m.id)}">Delete</button>
         </div>
       </td>
     </tr>`;
@@ -387,7 +387,9 @@ window.editMaterial = function(id) {
   document.getElementById('editCoverImage').value   = m.coverImage || '';
   document.getElementById('editPdfLink').value      = m.pdfLink || '';
   document.getElementById('editDescription').value  = m.description || '';
-  document.getElementById('editSummary').value = m.summary || m.summaryDraft || '';
+  document.getElementById('editSummary').value      = m.summary || m.summaryDraft || '';
+  const sb = document.getElementById('editSummaryBadge');
+  if (sb) sb.style.display = (!m.summary && m.summaryDraft) ? 'inline-block' : 'none';
   const chRow = document.getElementById('editChapterRow');
   chRow.style.display = 'block';
   document.getElementById('editChapterNumber').value  = m.chapterNumber || '';
@@ -486,8 +488,8 @@ function renderMessages(messages) {
       <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(preview)}</td>
       <td>${date}</td>
       <td><div class="table-actions">
-        <button class="btn btn-secondary btn-sm" onclick="viewMessage('${m.id}')">View</button>
-        <button class="btn btn-danger btn-sm"    onclick="deleteMessage('${m.id}')">Delete</button>
+        <button class="btn btn-secondary btn-sm" data-msg-view="${escHtml(m.id)}">View</button>
+        <button class="btn btn-danger btn-sm"    data-msg-del="${escHtml(m.id)}">Delete</button>
       </div></td>
     </tr>`;
   }).join('');
@@ -584,6 +586,10 @@ async function approvalAction(act, id, quiet) {
   } catch (e) { alert('Error: ' + e.message); return false; }
 }
 document.addEventListener('click', async e => {
+  const me = e.target.closest && e.target.closest('[data-mat-edit]'); if (me) return editMaterial(me.dataset.matEdit);
+  const md = e.target.closest && e.target.closest('[data-mat-del]');  if (md) return deleteMaterial(md.dataset.matDel);
+  const mv = e.target.closest && e.target.closest('[data-msg-view]'); if (mv) return viewMessage(mv.dataset.msgView);
+  const mr = e.target.closest && e.target.closest('[data-msg-del]');  if (mr) return deleteMessage(mr.dataset.msgDel);
   const b = e.target.closest && e.target.closest('[data-ap]');
   if (b) { b.disabled = true; if (await approvalAction(b.dataset.ap, b.dataset.id)) await loadApprovals(); else b.disabled = false; return; }
   if (e.target.id === 'approveAllBtn') {

@@ -81,6 +81,13 @@
   var b64 = function (d) { return d.replace(/^data:image\/jpeg;base64,/, ''); };
 
   function api(path, payload) {
+    var lim = window.LeemLimit;
+    if (lim) {
+      var st = lim.status();
+      if (st.locked) return Promise.reject(new Error('Free limit reached (' + st.max + '/' + st.max + ' used). Resets in ' + lim.fmt(st.wait) + '.'));
+      lim.consume();
+      if (window.__slLimitNote) window.__slLimitNote.refresh();
+    }
     return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       .then(function (r) {
         return r.json().catch(function () { return null; }).then(function (d) {
@@ -88,7 +95,11 @@
           if (!r.ok) throw new Error(d.detail || 'Something went wrong. Please try again.');
           return d;
         });
-      }, function () { throw new Error('Could not connect to LeemAI. Please check your internet connection.'); });
+      }, function () { throw new Error('Could not connect to LeemAI. Please check your internet connection.'); })
+      .catch(function (err) {
+        if (lim) { lim.refund(); if (window.__slLimitNote) window.__slLimitNote.refresh(); }
+        throw err;
+      });
   }
 
   /* ═════════════════════════ CHAT ═════════════════════════ */
@@ -435,5 +446,10 @@
   $('chatMessages').innerHTML = welcomeHtml();
   renderQuick(); renderHistory(); qView('quizSetup');
   showTab((location.hash || '#chat').slice(1), true);
+  if (window.LeemLimit && $('leemLimitNote')) {
+    window.__slLimitNote = LeemLimit.note($('leemLimitNote'), function (st) {
+      var sb = $('sendBtn'); if (sb && !busy) sb.disabled = st.locked;
+    });
+  }
   var mm = $('mobileMenuBtn'); if (mm) mm.addEventListener('click', function () { $('mobileMenu').classList.toggle('active'); });
 })();
