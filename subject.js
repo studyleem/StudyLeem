@@ -98,6 +98,7 @@ function filterMaterials() {
                 <h3 class="material-title">${escapeHtml(m.title)}</h3>
                 <div class="material-meta">
                     <span>Class ${m.class}</span>
+                    <span class="session-tag">Session ${escapeHtml(m.session || '2026-27')}</span>
                     <span>${escapeHtml(m.subject)}</span>
                     ${m.chapterNumber ? `<span>Ch. ${m.chapterNumber}</span>` : ''}
                 </div>

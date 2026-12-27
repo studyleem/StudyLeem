@@ -329,30 +329,30 @@ const Blog = {
 };
 
 /* ── Site settings (collection: siteSettings, document "social" = Facebook / Instagram / YouTube ... links shown in the footer) ── */
-const SOCIAL_IDS = ['facebook', 'instagram', 'youtube', 'tiktok', 'x', 'whatsapp'];
 const Settings = {
   async getSocial() {
     try {
       const d = await getDoc(doc(db, 'siteSettings', 'social'));
-      const x = d.exists() ? d.data() : {}, out = {};
-      SOCIAL_IDS.forEach(k => { out[k] = typeof x[k] === 'string' ? x[k] : ''; });
-      return out;
+      const x = d.exists() ? d.data() : {};
+      if (Array.isArray(x.links)) return x.links;
+      const old = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok', x: 'X', whatsapp: 'WhatsApp' };
+      return Object.keys(old).filter(k => x[k]).map(k => ({ title: old[k], url: x[k] }));
     } catch (e) { throw friendly(e); }
   },
-  async saveSocial(links) {
-    const data = { updatedAt: serverTimestamp() };
-    for (const k of SOCIAL_IDS) {
-      const v = String(links[k] || '').trim();
-      if (v && !/^https:\/\/[^\s]{4,300}$/i.test(v)) throw new Error('The ' + k + ' link must start with https://');
-      data[k] = v;
+  async saveSocial(list) {
+    const links = list.map(l => ({ title: String(l.title || '').trim(), url: String(l.url || '').trim() })).filter(l => l.title || l.url);
+    if (links.length > 20) throw new Error('You can add up to 20 links.');
+    for (const l of links) {
+      if (!l.title || l.title.length > 40) throw new Error('Every link needs a title of 1-40 characters.');
+      if (!/^https:\/\/[^\s"'<>]{4,300}$/i.test(l.url)) throw new Error(l.title + ': the link must start with https://');
     }
-    try { await setDoc(doc(db, 'siteSettings', 'social'), data); try { localStorage.removeItem('sl_social_v1'); } catch (_) {} cacheClear(); }
+    try { await setDoc(doc(db, 'siteSettings', 'social'), { links, updatedAt: serverTimestamp() }); try { localStorage.removeItem('sl_social_v2'); } catch (_) {} cacheClear(); }
     catch (e) { throw friendly(e); }
   }
 };
 
 /* ── Approval queue: files sent by the Apps Script auto-publishers wait here until the admin approves them ── */
-const PEND_FIELDS = ['board', 'type', 'typeLabel', 'contentType', 'title', 'seoTitle', 'class', 'subject', 'subjectSlug', 'chapterNumber', 'exerciseNumber', 'review', 'chapterTitle', 'chapterSlug', 'coverImage', 'pdfLink', 'description'];
+const PEND_FIELDS = ['board', 'type', 'typeLabel', 'contentType', 'title', 'seoTitle', 'class', 'subject', 'subjectSlug', 'chapterNumber', 'exerciseNumber', 'review', 'chapterTitle', 'chapterSlug', 'coverImage', 'pdfLink', 'description', 'session'];
 const Pending = {
   async list() {
     try {
@@ -370,7 +370,7 @@ const Pending = {
         if (!p.replaceId) throw new Error('Replacement item has no target.');
         const target = doc(db, 'materials', p.replaceId);
         if (!(await getDoc(target)).exists()) throw new Error('The item to replace was deleted from the site. Reject this one or upload it as new.');
-        await updateDoc(target, { pdfLink: p.pdfLink || null, coverImage: p.coverImage || null, description: p.description || null, seoTitle: p.seoTitle || null, updatedAt: serverTimestamp() });
+        await updateDoc(target, { pdfLink: p.pdfLink || null, coverImage: p.coverImage || null, description: p.description || null, seoTitle: p.seoTitle || null, session: p.session || '2026-27', updatedAt: serverTimestamp() });
       } else {
         const mid = String(p.targetId || id);
         if (!boardOk(p.board || 'federal')) throw new Error('Unknown board on this item.');
@@ -379,6 +379,7 @@ const Pending = {
         if ((await getDoc(target)).exists()) throw new Error('An item with this id is already published.');
         const data = {};
         PEND_FIELDS.forEach(k => { data[k] = p[k] === undefined ? null : p[k]; });
+        data.session = p.session || '2026-27';
         data.class = String(p.class); data.board = p.board || 'federal';
         data.source = 'auto-publisher'; data.approvedAt = serverTimestamp(); data.createdAt = p.createdAt || serverTimestamp();
         await setDoc(target, data);

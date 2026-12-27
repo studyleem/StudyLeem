@@ -29,7 +29,7 @@
     var d = SLC.english(m.description);
     return '<a href="' + esc(SLT.itemHref(m)) + '" class="chapter-item' + (legacyBook ? ' book-item' : '') + (m.coverImage ? ' has-cover' : '') + '" aria-label="' + esc(SLT.itemLabel(m)) + ': ' + esc(m.title) + '">' +
       (m.coverImage ? '<div class="chapter-thumb"><img src="' + esc(m.coverImage) + '" alt="" loading="lazy" onerror="this.parentNode.parentNode.classList.remove(\'has-cover\');this.parentNode.remove()"></div>' : '') +
-      '<div class="chapter-body"><div class="chapter-num">' + ic(icon) + ' ' + esc(SLT.itemLabel(m)) + '</div>' +
+      '<div class="chapter-body"><div class="chapter-num">' + ic(icon) + ' ' + esc(SLT.itemLabel(m)) + ' <span class="session-tag">Session ' + esc(SLT.session(m)) + '</span></div>' +
       '<div class="chapter-info"><h3 class="chapter-title">' + esc(m.title) + '</h3>' + (d ? '<p class="chapter-desc">' + esc(d.slice(0, 110)) + (d.length > 110 ? '…' : '') + '</p>' : '') + '</div>' +
       '<span class="chapter-cta">' + cta + ' ' + ic('arrow-right') + '</span></div></a>';
   }

@@ -429,26 +429,32 @@ async function loadStats() {
 }
 
 // ── Social links (shown in the website footer; saved in Firestore siteSettings/social) ──────────────
-const SOCIAL_FIELDS = ['facebook', 'instagram', 'youtube', 'tiktok', 'x', 'whatsapp'];
+function addSocialRow(link = {}) {
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.75rem';
+  row.innerHTML = '<input type="text" maxlength="40" placeholder="Title, e.g. Reddit" style="flex:1 1 9rem"><input type="url" placeholder="https://..." style="flex:3 1 14rem"><button type="button" class="btn">Remove</button>';
+  const [title, url] = row.querySelectorAll('input');
+  title.value = link.title || ''; url.value = link.url || '';
+  row.querySelector('button').onclick = () => row.remove();
+  document.getElementById('socialRows').appendChild(row);
+}
 async function loadSocial() {
-  const st = document.getElementById('socialStatus');
+  const st = document.getElementById('socialStatus'), save = document.getElementById('socialSaveBtn');
+  const rows = document.getElementById('socialRows');
+  save.disabled = true;
   try {
-    const v = await Settings.getSocial();
-    SOCIAL_FIELDS.forEach(k => { document.getElementById('soc_' + k).value = v[k] || ''; });
-    st.textContent = ''; st.className = 'status-message';
+    const list = await Settings.getSocial();
+    rows.innerHTML = ''; list.forEach(addSocialRow);
+    st.textContent = ''; st.className = 'status-message'; save.disabled = false;
   } catch (err) { st.textContent = 'Could not load: ' + err.message; st.className = 'status-message error'; }
-  const f = document.getElementById('socialForm');
-  if (!f.dataset.bound) {
-    f.dataset.bound = '1';
-    f.onsubmit = async e => {
-      e.preventDefault();
-      const btn = document.getElementById('socialSaveBtn'); btn.disabled = true;
-      const vals = {}; SOCIAL_FIELDS.forEach(k => { vals[k] = document.getElementById('soc_' + k).value.trim(); });
-      try { await Settings.saveSocial(vals); st.textContent = 'Saved. The icons appear in the footer within a few minutes (cached for up to 10 minutes).'; st.className = 'status-message success'; }
-      catch (err) { st.textContent = err.message; st.className = 'status-message error'; }
-      btn.disabled = false;
-    };
-  }
+  document.getElementById('socialAddBtn').onclick = () => addSocialRow();
+  document.getElementById('socialForm').onsubmit = async e => {
+    e.preventDefault(); save.disabled = true;
+    const list = [...rows.children].map(r => { const [t, u] = r.querySelectorAll('input'); return { title: t.value, url: u.value }; });
+    try { await Settings.saveSocial(list); st.textContent = 'Saved. The footer updates within about 10 minutes.'; st.className = 'status-message success'; }
+    catch (err) { st.textContent = err.message; st.className = 'status-message error'; }
+    save.disabled = false;
+  };
 }
 
 // ── Messages ──────────────────────────────────────

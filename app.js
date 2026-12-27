@@ -56,7 +56,7 @@ function setupSearch() {
       const icon = ic(SLT.icon(m.type));
       return `<a href="${href}" class="search-result-item">
         ${icon} <strong>${escHtml(m.title)}</strong>
-        <span class="search-meta">${escHtml(SLT.badge(m))} · Class ${m.class} · ${escHtml(m.subject)}</span>
+        <span class="search-meta">${escHtml(SLT.badge(m))} · Class ${m.class} · ${escHtml(m.subject)} · Session ${escHtml(SLT.session(m))}</span>
       </a>`;
     }).join('');
     results.style.display = 'block';
@@ -112,6 +112,7 @@ function loadLatestMaterials(materials) {
           <span>Class ${m.class}</span>
           <span>${escHtml(m.subject)}</span>
           ${m.chapterNumber ? `<span>Ch. ${m.chapterNumber}</span>` : ''}
+          <span class="session-tag">Session ${escHtml(SLT.session(m))}</span>
         </div>
         <p class="material-description">${escHtml((m.description || '').substring(0, 80))}${(m.description||'').length > 80 ? '…' : ''}</p>
       </div>

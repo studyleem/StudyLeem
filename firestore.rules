@@ -71,13 +71,9 @@ service cloud.firestore {
     match /siteSettings/{settingId} {
       allow read: if true;
       allow create, update: if isAdmin() && settingId == 'social'
-                    && request.resource.data.keys().hasOnly(['facebook', 'instagram', 'youtube', 'tiktok', 'x', 'whatsapp', 'updatedAt'])
-                    && isText(request.resource.data.get('facebook', ''), 300)
-                    && isText(request.resource.data.get('instagram', ''), 300)
-                    && isText(request.resource.data.get('youtube', ''), 300)
-                    && isText(request.resource.data.get('tiktok', ''), 300)
-                    && isText(request.resource.data.get('x', ''), 300)
-                    && isText(request.resource.data.get('whatsapp', ''), 300);
+                    && request.resource.data.keys().hasOnly(['links', 'updatedAt'])
+                    && request.resource.data.links is list
+                    && request.resource.data.links.size() <= 20;
       allow delete: if isAdmin();
     }
 

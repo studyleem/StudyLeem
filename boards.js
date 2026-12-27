@@ -219,24 +219,28 @@
   window.SL_SOCIAL = SOCIAL;
   var HOST_OK = ['studyleem.vercel.app', 'localhost', '127.0.0.1'];
   var FS = 'https://firestore.googleapis.com/v1/projects/studyleem0786/databases/(default)/documents/siteSettings/social?key=AIzaSyD3v1qSVW-DIuqLhJFRESjl903VjH55umA';
-  var CKEY = 'sl_social_v1', CTTL = 10 * 60 * 1000;
+  var CKEY = 'sl_social_v2', CTTL = 10 * 60 * 1000;
 
   function cleanUrl(u) { u = String(u || '').trim(); return /^https:\/\/[^\s]+$/i.test(u) ? u : ''; }
+  function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return ''; } }
+  var DOMAINS = { facebook: ['facebook.com', 'fb.com'], instagram: ['instagram.com'], youtube: ['youtube.com', 'youtu.be'], tiktok: ['tiktok.com'], x: ['x.com', 'twitter.com'], whatsapp: ['whatsapp.com', 'wa.me'] };
   function renderSocial(links) {
-    var list = SOCIAL.filter(function (s) { return cleanUrl(links[s.id]); });
+    var list = (Array.isArray(links) ? links : []).filter(function (l) { return l.title && cleanUrl(l.url); });
     var box = document.getElementById('ftSocial');
     if (box) {
-      if (list.length) {
-        box.innerHTML = '<span class="ft-social-t">Follow StudyLeem</span>' + list.map(function (s) {
-          return '<a class="sl-soc sl-soc-' + s.id + '" href="' + esc(cleanUrl(links[s.id])) + '" target="_blank" rel="me noopener" aria-label="StudyLeem on ' + s.label + '" title="' + s.label + '"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">' + s.svg + '</svg></a>';
-        }).join('');
-        box.hidden = false;
-      } else box.hidden = true;
+      box.innerHTML = '<span class="ft-social-t">Follow StudyLeem</span>' + list.map(function (l) {
+        var host = hostOf(l.url);
+        var s = SOCIAL.filter(function (x) { return DOMAINS[x.id].some(function (d) { return host === d || host.slice(-d.length - 1) === '.' + d; }); })[0];
+        var icon = s ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">' + s.svg + '</svg>'
+          : '<img src="https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(host) + '" width="20" height="20" alt="" style="border-radius:4px">';
+        return '<a class="sl-soc' + (s ? ' sl-soc-' + s.id : '') + '" href="' + esc(cleanUrl(l.url)) + '" target="_blank" rel="me noopener" aria-label="StudyLeem on ' + esc(l.title) + '" title="' + esc(l.title) + '">' + icon + '</a>';
+      }).join('');
+      box.hidden = !list.length;
     }
     // structured data: tells Google these profiles belong to the StudyLeem organisation
     var old = document.getElementById('sl-social-ld'); if (old) old.parentNode.removeChild(old);
     if (list.length) {
-      var ld = { '@context': 'https://schema.org', '@type': 'Organization', '@id': 'https://studyleem.vercel.app/#org', name: 'StudyLeem', url: 'https://studyleem.vercel.app/', logo: 'https://studyleem.vercel.app/logo.png', sameAs: list.map(function (s) { return cleanUrl(links[s.id]); }) };
+      var ld = { '@context': 'https://schema.org', '@type': 'Organization', '@id': 'https://studyleem.vercel.app/#org', name: 'StudyLeem', url: 'https://studyleem.vercel.app/', logo: 'https://studyleem.vercel.app/logo.png', sameAs: list.map(function (l) { return cleanUrl(l.url); }) };
       var sc = document.createElement('script'); sc.type = 'application/ld+json'; sc.id = 'sl-social-ld'; sc.text = JSON.stringify(ld).replace(/</g, '\\u003c');
       document.head.appendChild(sc);
     }
@@ -248,8 +252,9 @@
     if (hit && hit.v) renderSocial(hit.v);
     if (hit && Date.now() - hit.t < CTTL) return;
     fetch(FS).then(function (r) { return r.ok ? r.json() : (r.status === 404 ? { fields: {} } : Promise.reject(r.status)); }).then(function (j) {
-      var v = {}, f = (j && j.fields) || {};
-      SOCIAL.forEach(function (s) { v[s.id] = f[s.id] && f[s.id].stringValue ? f[s.id].stringValue : ''; });
+      var f = (j && j.fields) || {}, str = function (x) { return (x && x.stringValue) || ''; };
+      var v = f.links ? ((f.links.arrayValue || {}).values || []).map(function (x) { return { title: str(x.mapValue.fields.title), url: str(x.mapValue.fields.url) }; })
+        : SOCIAL.map(function (s) { return { title: s.label, url: str(f[s.id]) }; }).filter(function (l) { return l.url; });
       try { localStorage.setItem(CKEY, JSON.stringify({ t: Date.now(), v: v })); } catch (_) {}
       renderSocial(v);
     }).catch(function () {});

@@ -43,6 +43,8 @@ const _short = () => (typeof window !== 'undefined' && window.BOARD) ? window.BO
 const _curKey = () => (typeof window !== 'undefined' && window.BOARD) ? window.BOARD.key : 'federal';
 const _base = k => (typeof window !== 'undefined' && window.boardBase) ? window.boardBase(k) : '/fbise';
 export const tag = (slug, lab) => slug === 'books' ? _short() + ' Book' : slug === 'notes' ? _short() + ' Notes' : _short() + ' ' + label(slug, lab);
+// Items saved without a session were uploaded for 2026-27. Set `session` on newer uploads.
+export const session = m => m.session || '2026-27';
 export const badge = m => m.type === 'books' ? 'Book' : m.type === 'notes' ? 'Notes' : label(m.type, m.typeLabel);
 
 /** Distinct types found in the data: [{slug,label,count}] – notes, books first, then the rest A-Z. */
@@ -116,5 +118,5 @@ export function compareItems(a, b) {
   return eA - eB || String(a.title || '').localeCompare(String(b.title || ''));
 }
 
-export const SLT = { hubHref, DEFAULTS, resolve, isValidType, label, icon, tag, badge, typesFrom, isLegacyBook, genericSlug, itemSlug, itemHref, itemLabel, tabLabel, compareItems, toSlug };
+export const SLT = { hubHref, DEFAULTS, resolve, isValidType, label, icon, tag, badge, session, typesFrom, isLegacyBook, genericSlug, itemSlug, itemHref, itemLabel, tabLabel, compareItems, toSlug };
 if (typeof window !== 'undefined') window.SLT = SLT;

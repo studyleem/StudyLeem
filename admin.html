@@ -232,12 +232,8 @@
         <div class="upload-card">
           <p style="margin:0 0 1rem;color:#475569;line-height:1.6;">Paste the full link (starting with <code>https://</code>) of each StudyLeem page or profile. They appear as icons in the website footer on every page, and are added to the site's structured data (<code>sameAs</code>) so Google can connect your profiles to the website. Leave a box empty to hide that icon.</p>
           <form id="socialForm">
-            <div class="form-group" style="margin-bottom:1rem;"><label>Facebook page / profile</label><input type="url" id="soc_facebook" placeholder="https://www.facebook.com/yourpage"></div>
-            <div class="form-group" style="margin-bottom:1rem;"><label>Instagram profile</label><input type="url" id="soc_instagram" placeholder="https://www.instagram.com/yourprofile"></div>
-            <div class="form-group" style="margin-bottom:1rem;"><label>YouTube channel</label><input type="url" id="soc_youtube" placeholder="https://www.youtube.com/@yourchannel"></div>
-            <div class="form-group" style="margin-bottom:1rem;"><label>TikTok <small style="color:#6b7280;">(optional)</small></label><input type="url" id="soc_tiktok" placeholder="https://www.tiktok.com/@yourprofile"></div>
-            <div class="form-group" style="margin-bottom:1rem;"><label>X / Twitter <small style="color:#6b7280;">(optional)</small></label><input type="url" id="soc_x" placeholder="https://x.com/yourprofile"></div>
-            <div class="form-group" style="margin-bottom:1rem;"><label>WhatsApp channel <small style="color:#6b7280;">(optional)</small></label><input type="url" id="soc_whatsapp" placeholder="https://whatsapp.com/channel/..."></div>
+            <div id="socialRows"></div>
+            <button type="button" class="btn" id="socialAddBtn" style="border:1px dashed #64748b;margin:0 .5rem .75rem 0">+ Add link</button>
             <button type="submit" class="btn btn-primary" id="socialSaveBtn">Save social links</button>
             <div id="socialStatus" class="status-message" style="margin-top:1rem;"></div>
           </form>
