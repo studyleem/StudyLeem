@@ -16,12 +16,12 @@ function renderBlog(list) {
   tb.innerHTML = list.map(p => {
     const d = p.publishedAt || p.createdAt, date = d ? new Date(d).toLocaleDateString('en-GB') : '—', pub = p.status === 'published';
     return `<tr>
-      <td style="max-width:280px">${escHtml(p.title)}<div style="font-size:.74rem;color:#94a3b8">/blog/${escHtml(p.slug)}</div></td>
-      <td>${escHtml(p.category || '')}</td>
-      <td><span class="sum-badge ${pub ? 'live' : 'draft'}">${pub ? 'Published' : 'Draft'}</span></td>
-      <td>${p.source === 'auto-blog' ? 'AI (auto)' : 'Admin'}</td>
-      <td style="white-space:nowrap">${date}</td>
-      <td><div class="table-actions">
+      <td class="td-full"><strong>${escHtml(p.title)}</strong><div style="font-size:.74rem;color:#64748b;overflow-wrap:anywhere">/blog/${escHtml(p.slug)}</div></td>
+      <td data-label="Category">${escHtml(p.category || '')}</td>
+      <td data-label="Status"><span class="sum-badge ${pub ? 'live' : 'draft'}">${pub ? 'Published' : 'Draft'}</span></td>
+      <td data-label="Source">${p.source === 'auto-blog' ? 'AI (auto)' : 'Admin'}</td>
+      <td data-label="Date">${date}</td>
+      <td class="td-full"><div class="table-actions">
         <button class="btn btn-secondary btn-sm" data-blog-edit="${escHtml(p.slug)}">Edit</button>
         <button class="btn btn-secondary btn-sm" data-blog-toggle="${escHtml(p.slug)}">${pub ? 'Unpublish' : 'Publish'}</button>
         <a class="btn btn-ghost btn-icon" href="/blog/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener" title="View post">${ic('external')}</a>

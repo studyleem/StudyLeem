@@ -260,7 +260,7 @@ async function loadMaterials(force) {
   if (materialsInFlight && !force) return materialsInFlight;
   const tbody = document.getElementById('materialsTableBody');
   if (tbody && !materialsLoadedOnce) {
-    tbody.innerHTML = '<tr><td colspan="10" class="loading">Loading materials…</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" class="loading">Loading materials…</td></tr>';
   }
   setSyncState('Syncing…', true);
   const t0 = performance.now();
@@ -282,7 +282,7 @@ async function loadMaterials(force) {
       }
     } catch (err) {
       setSyncState('Sync error', false);
-      if (tbody) tbody.innerHTML = `<tr><td colspan="10" class="loading">Error: ${escHtml(err.message)}</td></tr>`;
+      if (tbody) tbody.innerHTML = `<tr><td colspan="5" class="loading">Error: ${escHtml(err.message)}</td></tr>`;
       toast('Failed to load materials: ' + err.message, 'error');
     } finally {
       materialsInFlight = null;
@@ -677,7 +677,7 @@ function renderTable(materials) {
   const tbody = document.getElementById('materialsTableBody');
   if (!tbody) return;
   if (!materials.length) {
-    tbody.innerHTML = '<tr><td colspan="10" class="loading">No materials match your filters.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" class="loading">No materials match your filters.</td></tr>';
     return;
   }
   const placeholder = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='52'%3E%3Crect fill='%23f1f5f9' width='40' height='52'/%3E%3C/svg%3E";
@@ -688,24 +688,34 @@ function renderTable(materials) {
     const chEx = m.review ? `Review Ex ${m.chapterNumber}`
       : m.contentType === 'exercise'
       ? `Ex ${m.chapterNumber}.${m.exerciseNumber || '?'}`
-      : (m.chapterNumber ? `Ch ${m.chapterNumber}` + (m.exerciseNumber != null && m.exerciseNumber !== '' ? ` · Ex ${m.exerciseNumber}` : '') : '—');
+      : (m.chapterNumber ? `Ch ${m.chapterNumber}` + (m.exerciseNumber != null && m.exerciseNumber !== '' ? ` · Ex ${m.exerciseNumber}` : '') : '');
     const cover = safeHttpUrl(m.coverImage) || placeholder;
     return `<tr class="${hasDraft ? 'row-draft' : ''}">
-      <td><img src="${escHtml(cover)}" class="material-cover-thumb" loading="lazy" onerror="this.src='${placeholder}'"></td>
-      <td><span class="board-badge board-${escHtml(m.board)}">${m.board === 'punjab' ? 'Punjab' : 'Federal'}</span></td>
-      <td class="mat-title-cell"><strong>${escHtml(m.title)}</strong>${m.chapterTitle ? `<span>${escHtml(m.chapterTitle)}</span>` : ''}</td>
-      <td><span class="type-chip">${ic(SLT.icon(m.type))} ${escHtml(SLT.label(m.type, m.typeLabel))}</span></td>
-      <td>Class ${escHtml(m.class)}</td>
-      <td>${escHtml(m.subject)}</td>
-      <td style="white-space:nowrap">${escHtml(chEx)}</td>
-      <td>${summaryBadgeHtml(m)}</td>
-      <td>
+      <td class="td-full">
+        <div class="mat-cell">
+          <img src="${escHtml(cover)}" class="material-cover-thumb" loading="lazy" onerror="this.src='${placeholder}'">
+          <div class="mat-title-cell">
+            <strong>${escHtml(m.title)}</strong>
+            ${m.chapterTitle ? `<span class="mat-sub">${escHtml(m.chapterTitle)}</span>` : ''}
+            <div class="mat-meta-row">
+              <span class="board-badge board-${escHtml(m.board)}">${m.board === 'punjab' ? 'Punjab' : 'Federal'}</span>
+              <span>Class ${escHtml(m.class)}</span>
+              <span>·</span>
+              <span>${escHtml(m.subject)}</span>
+              ${chEx ? `<span>·</span><span>${escHtml(chEx)}</span>` : ''}
+            </div>
+          </div>
+        </div>
+      </td>
+      <td data-label="Type"><span class="type-chip">${ic(SLT.icon(m.type))} ${escHtml(SLT.label(m.type, m.typeLabel))}</span></td>
+      <td data-label="Summary">${summaryBadgeHtml(m)}</td>
+      <td data-label="Links">
         ${url ? `<div class="table-actions">
           <a href="${escHtml(url)}" target="_blank" rel="noopener" class="btn btn-ghost btn-icon" title="Open live page">${ic('external')}</a>
           <button type="button" class="btn btn-ghost btn-icon" data-copy-url="${escHtml(fullUrl)}" title="Copy URL">${ic('clipboard')}</button>
         </div>` : '—'}
       </td>
-      <td>
+      <td data-label="Actions" class="td-full">
         <div class="table-actions">
           <button type="button" class="btn ${hasDraft ? 'btn-primary' : 'btn-secondary'} btn-sm" data-mat-edit="${escHtml(m.id)}">${hasDraft ? 'Review & Edit' : 'Edit'}</button>
           <button type="button" class="btn btn-danger btn-icon" data-mat-del="${escHtml(m.id)}" title="Delete">${ic('trash')}</button>
@@ -976,13 +986,13 @@ function renderMessages(messages) {
     const date    = m.sentAt ? new Date(m.sentAt).toLocaleDateString('en-GB') : '—';
     const preview = (m.message || '').substring(0, 55) + ((m.message || '').length > 55 ? '…' : '');
     return `<tr style="${!m.read ? 'font-weight:600;background:#f0f7ff;' : ''}">
-      <td>${!m.read ? '<span class="sum-badge draft">New</span>' : '<span class="sum-badge live">Read</span>'}</td>
-      <td>${escHtml(m.name || '')}</td>
-      <td><a href="mailto:${escHtml(m.email || '')}" style="color:var(--ad-primary)">${escHtml(m.email || '')}</a></td>
-      <td>${escHtml(m.subjectLabel || m.subject || 'General')}</td>
-      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(preview)}</td>
-      <td style="white-space:nowrap">${date}</td>
-      <td><div class="table-actions">
+      <td data-label="Status">${!m.read ? '<span class="sum-badge draft">New</span>' : '<span class="sum-badge live">Read</span>'}</td>
+      <td data-label="Name">${escHtml(m.name || '')}</td>
+      <td data-label="Email"><a href="mailto:${escHtml(m.email || '')}" style="color:var(--ad-primary)">${escHtml(m.email || '')}</a></td>
+      <td data-label="Type">${escHtml(m.subjectLabel || m.subject || 'General')}</td>
+      <td data-label="Preview">${escHtml(preview)}</td>
+      <td data-label="Date">${date}</td>
+      <td class="td-full"><div class="table-actions">
         <button class="btn btn-secondary btn-sm" data-msg-view="${escHtml(m.id)}">View</button>
         <button class="btn btn-danger btn-icon" data-msg-del="${escHtml(m.id)}" title="Delete">${ic('trash')}</button>
       </div></td>
@@ -1067,14 +1077,17 @@ function renderApprovals() {
   body.innerHTML = list.map(p => {
     const href = safeHttpUrl(p.pdfLink);
     const cov = safeHttpUrl(p.coverImage);
-    return '<tr><td>' + (cov ? '<img src="' + escHtml(cov) + '" alt="" style="width:36px;height:46px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:.5rem" referrerpolicy="no-referrer">' : '') +
-      '<b>' + escHtml(p.title || '') + '</b><br><small>' + escHtml(p.subject || '') + (p.seoTitle ? ' · ' + escHtml(p.seoTitle) : '') + '</small></td>' +
-      '<td>' + escHtml(p.board === 'punjab' ? 'Punjab' : 'Federal') + '</td><td>' + escHtml(p.class) + '</td><td>' + escHtml(p.typeLabel || p.type || '') + '</td>' +
-      '<td>' + (p.action === 'replace' ? '<span class="board-badge board-federal">Replace PDF</span>' : '<span class="board-badge board-punjab">New</span>') + '</td>' +
-      '<td>' + (href ? '<a href="' + escHtml(href) + '" target="_blank" rel="noopener noreferrer">Open</a>' : '—') + '</td>' +
-      '<td>' + (p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '') + '</td><td style="white-space:nowrap">' +
+    return '<tr><td class="td-full"><div class="mat-cell">' + (cov ? '<img src="' + escHtml(cov) + '" alt="" class="material-cover-thumb" referrerpolicy="no-referrer">' : '') +
+      '<div class="mat-title-cell"><strong>' + escHtml(p.title || '') + '</strong><span class="mat-sub">' + escHtml(p.subject || '') + (p.seoTitle ? ' · ' + escHtml(p.seoTitle) : '') + '</span></div></div></td>' +
+      '<td data-label="Board">' + escHtml(p.board === 'punjab' ? 'Punjab' : 'Federal') + '</td>' +
+      '<td data-label="Class">' + escHtml(p.class) + '</td>' +
+      '<td data-label="Type">' + escHtml(p.typeLabel || p.type || '') + '</td>' +
+      '<td data-label="What">' + (p.action === 'replace' ? '<span class="board-badge board-federal">Replace PDF</span>' : '<span class="board-badge board-punjab">New</span>') + '</td>' +
+      '<td data-label="PDF">' + (href ? '<a href="' + escHtml(href) + '" target="_blank" rel="noopener noreferrer">Open</a>' : '—') + '</td>' +
+      '<td data-label="Date">' + (p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '') + '</td>' +
+      '<td class="td-full"><div class="table-actions">' +
       (rejected ? '<button class="btn btn-primary btn-sm" data-ap="restore" data-id="' + escHtml(p.id) + '">Restore</button> <button class="btn btn-danger btn-sm" data-ap="remove" data-id="' + escHtml(p.id) + '">Delete</button>'
-                : '<button class="btn btn-primary btn-sm" data-ap="approve" data-id="' + escHtml(p.id) + '">Approve</button> <button class="btn btn-secondary btn-sm" data-ap="reject" data-id="' + escHtml(p.id) + '">Reject</button>') + '</td></tr>';
+                : '<button class="btn btn-primary btn-sm" data-ap="approve" data-id="' + escHtml(p.id) + '">Approve</button> <button class="btn btn-secondary btn-sm" data-ap="reject" data-id="' + escHtml(p.id) + '">Reject</button>') + '</div></td></tr>';
   }).join('');
 }
 async function approvalAction(act, id, quiet) {
