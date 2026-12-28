@@ -84,7 +84,7 @@ function clean(b, base = {}) {
   if (b.board !== undefined) m.board = String(b.board || '').trim();
   if (b.contentType !== undefined) m.contentType = b.contentType;
   if (b.chapterSlug !== undefined) m.chapterSlug = b.chapterSlug ? toSlug(String(b.chapterSlug)).slice(0, 90) : null;
-  for (const [k, max] of [['title', 300], ['class', 4], ['subject', 200], ['chapterTitle', 300], ['coverImage', 2000], ['pdfLink', 2000], ['description', 5000], ['summary', 5000]])
+  for (const [k, max] of [['title', 300], ['class', 4], ['subject', 200], ['chapterTitle', 300], ['coverImage', 2000], ['pdfLink', 2000], ['description', 5000], ['summary', 5000], ['session', 20]])
     if (b[k] !== undefined) m[k] = str(String(b[k] ?? ''), max);
   if (b.summary !== undefined) m.summaryDraft = null;
   if (b.chapterNumber !== undefined) m.chapterNumber = num(b.chapterNumber, v => parseInt(v, 10));
@@ -123,6 +123,7 @@ function finalize(m) {
   };
   if (m.summary !== undefined) out.summary = m.summary || null;
   if (m.summaryDraft !== undefined) out.summaryDraft = m.summaryDraft || null;
+  if (m.session) out.session = m.session;
   return out;
 }
 
@@ -140,12 +141,29 @@ async function uniqueItemSlug(rec) {
 const DB = {
   setAdminMode(on) { _admin = !!on; },
 
-  async create(data) {
+  async createRecord(data) {
     try {
       const rec = finalize(clean({ ...data, board: data.board || curBoard() }));
       if (rec.type !== 'notes' && rec.chapterSlug) rec.chapterSlug = await uniqueItemSlug(rec);
       const ref = await addDoc(collection(db, 'materials'), { ...rec, createdAt: serverTimestamp() });
-      cacheClear(); return ref.id;
+      cacheClear(); return { ...rec, id: ref.id, createdAt: Date.now() };
+    } catch (e) { throw friendly(e); }
+  },
+  async create(data) {
+    return (await this.createRecord(data)).id;
+  },
+  async approveSummary(id, text) {
+    try {
+      const cleanText = str(String(text || ''), 5000);
+      if (!cleanText) throw new Error('Summary text cannot be empty.');
+      await updateDoc(doc(db, 'materials', id), { summary: cleanText, summaryDraft: null });
+      cacheClear();
+    } catch (e) { throw friendly(e); }
+  },
+  async discardSummaryDraft(id) {
+    try {
+      await updateDoc(doc(db, 'materials', id), { summaryDraft: null });
+      cacheClear();
     } catch (e) { throw friendly(e); }
   },
   async update(id, data) {
@@ -212,10 +230,24 @@ const DB = {
     } catch (e) { console.error('❌ Firestore:', e); return null; }
   },
   async getTypes(board) { return SLT.typesFrom(await this.getAll(board)); },
-  async getStats(board) {
-    const items = await this.getAll(board || 'all');
-    const stats = { total: items.length, books: 0, notes: 0, byBoard: { federal: 0, punjab: 0 }, byClass: { '5': 0, '6': 0, '7': 0, '8': 0, '9': 0, '10': 0, '11': 0, '12': 0 }, types: SLT.typesFrom(items, { always: true }) };
-    items.forEach(m => { if (m.type === 'books') stats.books++; else if (m.type === 'notes' || !m.type) stats.notes++; if (stats.byClass[m.class] !== undefined) stats.byClass[m.class]++; if (stats.byBoard[m.board] !== undefined) stats.byBoard[m.board]++; });
+  async getStats(board, preloaded) {
+    const items = Array.isArray(preloaded) ? only(preloaded, board || 'all') : await this.getAll(board || 'all');
+    const stats = {
+      total: items.length, books: 0, notes: 0,
+      summariesLive: 0, summariesDraft: 0, summariesMissing: 0,
+      byBoard: { federal: 0, punjab: 0 },
+      byClass: { '5': 0, '6': 0, '7': 0, '8': 0, '9': 0, '10': 0, '11': 0, '12': 0 },
+      types: SLT.typesFrom(items, { always: true })
+    };
+    items.forEach(m => {
+      if (m.type === 'books') stats.books++;
+      else if (m.type === 'notes' || !m.type) stats.notes++;
+      if (stats.byClass[m.class] !== undefined) stats.byClass[m.class]++;
+      if (stats.byBoard[m.board] !== undefined) stats.byBoard[m.board]++;
+      if (m.summary) stats.summariesLive++;
+      else if (m.summaryDraft) stats.summariesDraft++;
+      else stats.summariesMissing++;
+    });
     return stats;
   },
 

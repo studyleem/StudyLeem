@@ -1,11 +1,135 @@
 /* ═══════════════════════════════════════════════════
-   StudyLeem Admin Panel JS — Full Rewrite
-   Handles: login, upload (chapters + exercises), manage, stats, messages
-═══════════════════════════════════════════════════ */
+   StudyLeem Admin Panel JS
+   Handles: login, upload, manage, summaries approval,
+            stats, backup/import, social links, messages,
+            name approvals, legacy approvals
+   ═══════════════════════════════════════════════════ */
 
 let currentEditId = null;
 let allMaterials  = [];
 let allMessages   = [];
+let knownTypes    = [];
+let materialsLoadedOnce = false;
+let materialsInFlight = null;
+
+// ── Utilities ─────────────────────────────────────
+function escHtml(t) {
+  return String(t == null ? '' : t)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeHttpUrl(u) {
+  const s = String(u || '').trim();
+  return /^https?:\/\//i.test(s) ? s : '';
+}
+
+function slugOf(s) {
+  if (typeof window.toSlug === 'function') return window.toSlug(s);
+  return String(s || '').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
+}
+
+function wordCount(text) {
+  const s = String(text || '').trim();
+  return s ? s.split(/\s+/).filter(Boolean).length : 0;
+}
+
+function updateWordMeter(el, text) {
+  if (!el) return;
+  const n = wordCount(text);
+  el.textContent = n + (n === 1 ? ' word' : ' words');
+  el.classList.remove('ok', 'warn');
+  if (n >= 100 && n <= 200) el.classList.add('ok');
+  else if (n > 0) el.classList.add('warn');
+}
+
+function toast(msg, type = 'info') {
+  const box = document.getElementById('toastContainer');
+  if (!box) return;
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type || 'info');
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transition = 'opacity .25s ease';
+    setTimeout(() => el.remove(), 260);
+  }, 3200);
+}
+
+async function copyText(text, okMsg = 'URL copied to clipboard') {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(okMsg, 'success');
+  } catch (_) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); toast(okMsg, 'success'); }
+    catch (__) { toast('Could not copy automatically', 'warn'); }
+    ta.remove();
+  }
+}
+
+function setSyncState(text, loading = false) {
+  const pill = document.getElementById('syncPill');
+  const txt = document.getElementById('syncText');
+  if (txt) txt.textContent = text;
+  if (pill) pill.classList.toggle('loading', !!loading);
+}
+
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.remove('active');
+}
+
+function switchPage(page) {
+  const titles = {
+    upload: 'Upload Material',
+    manage: 'Manage Materials',
+    summaries: 'Summaries Approval',
+    stats: 'Statistics & Backup',
+    messages: 'Contact Messages',
+    approvals: 'Old Approvals',
+    rename: 'Name Approvals',
+    blog: 'Blog Posts',
+    social: 'Social Links'
+  };
+  document.querySelectorAll('.admin-nav-link[data-page]').forEach(l => {
+    l.classList.toggle('active', l.dataset.page === page);
+  });
+  document.querySelectorAll('.admin-page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById(`${page}Page`);
+  if (target) target.classList.add('active');
+  document.getElementById('pageTitle').textContent = titles[page] || page;
+  closeSidebar();
+
+  if (page === 'manage')    { if (materialsLoadedOnce) renderTableFiltered(); else loadMaterials(); }
+  if (page === 'summaries') { if (materialsLoadedOnce) renderSummaries(); else loadMaterials().then(renderSummaries); }
+  if (page === 'stats')     { if (materialsLoadedOnce) renderStats(allMaterials); else loadMaterials(); }
+  if (page === 'messages')  loadMessages();
+  if (page === 'approvals') loadApprovals();
+  if (page === 'rename')    loadRename();
+  if (page === 'blog')      loadBlog();
+  if (page === 'social')    loadSocial();
+}
+
+function openSidebar() {
+  document.getElementById('adminSidebar').classList.add('active');
+  const bd = document.getElementById('sidebarBackdrop');
+  if (bd) bd.classList.add('active');
+}
+function closeSidebar() {
+  document.getElementById('adminSidebar').classList.remove('active');
+  const bd = document.getElementById('sidebarBackdrop');
+  if (bd) bd.classList.remove('active');
+}
 
 // ── Boot ──────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
@@ -15,12 +139,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 // ── Auth ──────────────────────────────────────────
 function showLogin() {
-  document.getElementById('loginPage').style.display    = 'flex';
+  document.getElementById('loginPage').style.display     = 'flex';
   document.getElementById('dashboardPage').style.display = 'none';
-  document.getElementById('loginForm').onsubmit = async e => {  
+  document.getElementById('loginForm').onsubmit = async e => {
     e.preventDefault();
     const errorEl = document.getElementById('loginError');
+    const btn = document.getElementById('loginBtn');
     errorEl.textContent = '';
+    btn.disabled = true;
+    btn.textContent = 'Signing in…';
     try {
       await Auth.login(
         document.getElementById('email').value,
@@ -29,43 +156,48 @@ function showLogin() {
       showDashboard();
     } catch (err) {
       errorEl.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Sign in';
     }
   };
 }
 
 function showDashboard() {
-  document.getElementById('loginPage').style.display    = 'none';
+  document.getElementById('loginPage').style.display     = 'none';
   document.getElementById('dashboardPage').style.display = 'flex';
   setupNavigation();
   setupForms();
   setupMobileSidebar();
+  setupShortcuts();
+  // Single materials fetch populates Manage, Stats, Type suggestions & Summaries badge!
   loadMaterials();
-  loadStats();
+  refreshApprovalBadge();
 }
 
 // ── Navigation ────────────────────────────────────
 function setupNavigation() {
-  const titles = { upload:'Upload Material', manage:'Manage Materials', stats:'Statistics', messages:'Contact Messages', approvals:'Old approvals', rename:'Name Approvals', blog:'Blog Posts', social:'Social Links' };
   document.querySelectorAll('.admin-nav-link[data-page]').forEach(link => {
     link.onclick = e => {
       e.preventDefault();
-      const page = link.dataset.page;
-      document.querySelectorAll('.admin-nav-link').forEach(l => l.classList.remove('active'));
-      link.classList.add('active');
-      document.querySelectorAll('.admin-page').forEach(p => p.classList.remove('active'));
-      document.getElementById(`${page}Page`).classList.add('active');
-      document.getElementById('pageTitle').textContent = titles[page] || page;
-      document.getElementById('adminSidebar').classList.remove('active');
-      if (page === 'manage')   loadMaterials();
-      if (page === 'stats')    loadStats();
-      if (page === 'messages') loadMessages();
-      if (page === 'approvals') loadApprovals();
-      if (page === 'rename')   loadRename();
-      if (page === 'blog')     loadBlog();
-      if (page === 'social')   loadSocial();
+      switchPage(link.dataset.page);
     };
   });
-  refreshApprovalBadge();
+
+  const openSumBtn = document.getElementById('openSummariesBtn');
+  if (openSumBtn) openSumBtn.onclick = () => switchPage('summaries');
+
+  const statDraftCard = document.getElementById('statCardDrafts');
+  if (statDraftCard) statDraftCard.onclick = () => switchPage('summaries');
+
+  const refreshBtn = document.getElementById('globalRefreshBtn');
+  if (refreshBtn) refreshBtn.onclick = async () => {
+    refreshBtn.disabled = true;
+    await loadMaterials(true);
+    toast('Materials refreshed', 'success');
+    refreshBtn.disabled = false;
+  };
+
   document.getElementById('logoutBtn').onclick = async e => {
     e.preventDefault();
     if (confirm('Logout?')) { await Auth.logout(); location.reload(); }
@@ -74,11 +206,110 @@ function setupNavigation() {
 
 // ── Mobile sidebar ────────────────────────────────
 function setupMobileSidebar() {
-  document.getElementById('sidebarToggle').onclick = () =>
-    document.getElementById('adminSidebar').classList.add('active');
-  document.getElementById('adminSidebar').addEventListener('click', e => { if (e.target.closest('a,.sidebar-link,li')) e.currentTarget.classList.remove('active'); });
-  document.getElementById('sidebarClose').onclick = () =>
-    document.getElementById('adminSidebar').classList.remove('active');
+  document.getElementById('sidebarToggle').onclick = openSidebar;
+  document.getElementById('sidebarClose').onclick  = closeSidebar;
+  const bd = document.getElementById('sidebarBackdrop');
+  if (bd) bd.onclick = closeSidebar;
+  document.getElementById('adminSidebar').addEventListener('click', e => {
+    if (e.target.closest('a')) closeSidebar();
+  });
+}
+
+// ── Keyboard shortcuts ────────────────────────────
+function setupShortcuts() {
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      ['editModal', 'blogModal', 'viewMessageModal'].forEach(closeModal);
+      closeSidebar();
+      return;
+    }
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (e.key === '/' && !['input', 'textarea', 'select'].includes(tag)) {
+      const manageActive = document.getElementById('managePage').classList.contains('active');
+      if (manageActive) {
+        e.preventDefault();
+        const s = document.getElementById('searchMaterials');
+        if (s) s.focus();
+      }
+    }
+  });
+}
+
+// ── Summary Badges & Banner ───────────────────────
+function updateSummaryBadges() {
+  const drafts = allMaterials.filter(m => !m.summary && m.summaryDraft).length;
+  const badge = document.getElementById('summaryBadge');
+  if (badge) {
+    badge.textContent = drafts;
+    badge.style.display = drafts ? 'inline-flex' : 'none';
+  }
+  const banner = document.getElementById('draftBanner');
+  const txt = document.getElementById('draftBannerText');
+  if (banner && txt) {
+    if (drafts > 0) {
+      txt.innerHTML = `<b>${drafts} AI ${drafts === 1 ? 'summary draft is' : 'summary drafts are'}</b> waiting for your review and approval.`;
+      banner.classList.add('show');
+    } else {
+      banner.classList.remove('show');
+    }
+  }
+}
+
+// ── Single-read Materials Loader (fast!) ──────────
+async function loadMaterials(force) {
+  if (materialsInFlight && !force) return materialsInFlight;
+  const tbody = document.getElementById('materialsTableBody');
+  if (tbody && !materialsLoadedOnce) {
+    tbody.innerHTML = '<tr><td colspan="10" class="loading">Loading materials…</td></tr>';
+  }
+  setSyncState('Syncing…', true);
+  const t0 = performance.now();
+
+  materialsInFlight = (async () => {
+    try {
+      allMaterials = await DB.getAll('all');
+      materialsLoadedOnce = true;
+      const secs = ((performance.now() - t0) / 1000).toFixed(1);
+      setSyncState(`${allMaterials.length} items · ${secs}s`, false);
+
+      refreshTypeListFromCache();
+      renderTypeFilterOptions();
+      renderTableFiltered();
+      renderStats(allMaterials);
+      updateSummaryBadges();
+      if (document.getElementById('summariesPage').classList.contains('active')) {
+        renderSummaries();
+      }
+    } catch (err) {
+      setSyncState('Sync error', false);
+      if (tbody) tbody.innerHTML = `<tr><td colspan="10" class="loading">Error: ${escHtml(err.message)}</td></tr>`;
+      toast('Failed to load materials: ' + err.message, 'error');
+    } finally {
+      materialsInFlight = null;
+    }
+  })();
+
+  return materialsInFlight;
+}
+
+function refreshTypeListFromCache() {
+  knownTypes = SLT.typesFrom(allMaterials);
+  const names = {};
+  knownTypes.forEach(t => { names[t.label] = 1; });
+  ['Notes', 'Books', 'Main Exercise', 'Review Exercise', 'MCQs Explanation', 'Past Papers'].forEach(n => { names[n] = names[n] || 1; });
+  const dl = document.getElementById('typeSuggestions');
+  if (dl) dl.innerHTML = Object.keys(names).map(n => `<option value="${escHtml(n)}"></option>`).join('');
+}
+
+function renderTypeFilterOptions() {
+  const ft = document.getElementById('filterType');
+  if (!ft) return;
+  const cur = ft.value;
+  ft.innerHTML = '<option value="">All Types</option>' +
+    SLT.typesFrom(allMaterials, { always: true })
+      .map(t => `<option value="${escHtml(t.slug)}">${escHtml(t.label)} (${t.count})</option>`)
+      .join('');
+  ft.value = cur;
 }
 
 // ── Forms ─────────────────────────────────────────
@@ -87,22 +318,67 @@ function setupForms() {
   bsel.value = (window.BOARD && BOARD.key) || 'federal';
   bsel.onchange = () => updateTypePreview();
 
-  // Material type is WRITTEN by the admin (Notes, Book, Main Exercise, ...). Suggestions come from the data.
-  refreshTypeList();
   document.getElementById('materialTypeText').oninput = updateTypePreview;
-  ['chapterNumber','exerciseNumber','title'].forEach(id => { document.getElementById(id).oninput = updateTypePreview; });
+  ['chapterNumber', 'exerciseNumber', 'title'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.oninput = updateTypePreview;
+  });
   updateTypePreview();
 
-  // PDF link preview
+  // Live summary word meters
+  const upSum = document.getElementById('summary');
+  if (upSum) upSum.oninput = () => updateWordMeter(document.getElementById('uploadSummaryCount'), upSum.value);
+  const edSum = document.getElementById('editSummary');
+  if (edSum) edSum.oninput = () => updateWordMeter(document.getElementById('editSummaryCount'), edSum.value);
+
+  // Edit modal live previews
+  document.getElementById('editCoverImage').oninput = function () {
+    const u = safeHttpUrl(this.value);
+    const img = document.getElementById('editCoverPreview');
+    if (u && img) img.src = u;
+  };
+  document.getElementById('editPdfLink').oninput = function () {
+    const u = safeHttpUrl(this.value);
+    const btn = document.getElementById('editPdfOpenBtn');
+    if (btn) { btn.href = u || '#'; btn.style.display = u ? '' : 'none'; }
+  };
+  document.getElementById('editTitle').oninput = function () {
+    const el = document.getElementById('editPreviewTitle');
+    if (el) el.textContent = this.value.trim() || '—';
+  };
+  const checkEditBoard = () => {
+    const b = document.getElementById('editBoard').value;
+    const c = Number(document.getElementById('editClass').value);
+    const hint = document.getElementById('editBoardHint');
+    if (hint) hint.style.display = (b === 'punjab' && c > 0 && c < 9) ? 'block' : 'none';
+  };
+  document.getElementById('editBoard').onchange = checkEditBoard;
+  document.getElementById('editClass').onchange = checkEditBoard;
+
+  // PDF link preview (safe protocol check)
   document.getElementById('pdfLink').oninput = function () {
     const v = this.value.trim();
     const el = document.getElementById('pdfPreviewLink');
     if (!v) { el.innerHTML = ''; return; }
-    const isGDrive = v.includes('drive.google.com') || /mega\.(nz|co\.nz)/i.test(v);
-    el.innerHTML = isGDrive
-      ? ic('check-circle') + ' ' + (v.includes('mega.') ? 'Mega link detected — will embed with the Mega viewer' : 'Google Drive link detected — will embed with Google viewer')
-      : `Preview: <a href="${escHtml(v)}" target="_blank" rel="noopener">Open URL ${ic('external')}</a>`;
+    const safe = safeHttpUrl(v);
+    if (!safe) {
+      el.innerHTML = '<span style="color:#dc2626">Link must start with https:// or http://</span>';
+      return;
+    }
+    const isDrive = safe.includes('drive.google.com') || /mega\.(nz|co\.nz)/i.test(safe);
+    el.innerHTML = isDrive
+      ? ic('check-circle') + ' ' + (safe.includes('mega.') ? 'Mega link detected — embeds with Mega viewer' : 'Google Drive link detected — embeds with Google viewer')
+      : `Preview: <a href="${escHtml(safe)}" target="_blank" rel="noopener">Open URL ${ic('external')}</a>`;
   };
+
+  // Copy generated URL button
+  const copyGenBtn = document.getElementById('copyGeneratedUrl');
+  if (copyGenBtn) {
+    copyGenBtn.onclick = () => {
+      const a = document.getElementById('generatedUrlLink');
+      if (a && a.href) copyText(a.href);
+    };
+  }
 
   // Upload form
   document.getElementById('uploadForm').onsubmit = async e => {
@@ -111,37 +387,36 @@ function setupForms() {
     const btnText  = document.getElementById('uploadBtnText');
     const genUrl   = document.getElementById('generatedUrl');
     const genLink  = document.getElementById('generatedUrlLink');
-    statusEl.textContent = ''; statusEl.className = '';
+    statusEl.textContent = ''; statusEl.className = 'status-message';
     genUrl.style.display = 'none';
 
     const typeText = document.getElementById('materialTypeText').value.trim();
     const rt = SLT.resolve(typeText);
 
     const data = {
-      board:       document.getElementById('board').value,
-      type:        typeText,
-      title:       document.getElementById('title').value.trim(),
-      class:       document.getElementById('class').value,
-      subject:     document.getElementById('subject').value.trim(),
-      coverImage:  document.getElementById('coverImage').value.trim(),
-      pdfLink:     document.getElementById('pdfLink').value.trim(),
-      description: document.getElementById('description').value.trim(),
-      summary: document.getElementById('summary').value.trim(),
-      session: '2026-27',
+      board:          document.getElementById('board').value,
+      type:           typeText,
+      title:          document.getElementById('title').value.trim(),
+      class:          document.getElementById('class').value,
+      subject:        document.getElementById('subject').value.trim(),
+      coverImage:     document.getElementById('coverImage').value.trim(),
+      pdfLink:        document.getElementById('pdfLink').value.trim(),
+      description:    document.getElementById('description').value.trim(),
+      summary:        document.getElementById('summary').value.trim(),
+      session:        '2026-27',
       chapterNumber:  parseInt(document.getElementById('chapterNumber').value) || null,
       exerciseNumber: parseFloat(document.getElementById('exerciseNumber').value) || null,
       chapterTitle:   document.getElementById('chapterTitle').value.trim() || null
     };
-    if (rt && rt.slug === 'notes') data.contentType = data.exerciseNumber ? 'exercise' : 'chapter';   // same behaviour as the old Notes uploads
+    if (rt && rt.slug === 'notes') data.contentType = data.exerciseNumber ? 'exercise' : 'chapter';
 
-    // Validate
     const errors = [];
-    if (!rt)              errors.push('Material type (use English letters, e.g. Notes, Book, Main Exercise)');
-    if (!data.title)      errors.push('Title');
-    if (!data.class)      errors.push('Class');
-    if (!data.subject)    errors.push('Subject');
-    if (!data.coverImage) errors.push('Cover Image URL');
-    if (!data.pdfLink)    errors.push('PDF Link');
+    if (!rt)               errors.push('Material type (English letters, e.g. Notes, Book, Main Exercise)');
+    if (!data.title)       errors.push('Title');
+    if (!data.class)       errors.push('Class');
+    if (!data.subject)     errors.push('Subject');
+    if (!data.coverImage)  errors.push('Cover Image URL');
+    if (!data.pdfLink)     errors.push('PDF Link');
     if (!data.description) errors.push('Description');
 
     if (errors.length) {
@@ -151,30 +426,37 @@ function setupForms() {
     }
 
     try {
-      btnText.textContent = 'Uploading...';
+      btnText.textContent = 'Uploading…';
       document.getElementById('uploadForm').querySelectorAll('input,select,textarea,button').forEach(el => el.disabled = true);
 
-      const id = await DB.create(data);
-
-      // Build the clean URL for reference (reads the saved item so the real slug is used)
-      const saved = await DB.getById(id);
+      const saved = await DB.createRecord(data);
       const url = saved ? SLT.itemHref(saved) : `${boardBase(data.board)}/${rt.slug}`;
+
+      // Update local cache immediately (0 extra reads!)
+      allMaterials.unshift(saved);
+      refreshTypeListFromCache();
+      renderTypeFilterOptions();
+      renderStats(allMaterials);
+      updateSummaryBadges();
 
       statusEl.textContent = 'Uploaded successfully!';
       statusEl.className   = 'status-message success';
       genLink.textContent  = location.origin + url;
       genLink.href         = url;
-      genUrl.style.display = 'block';
+      genUrl.style.display = 'flex';
+      toast('Material uploaded!', 'success');
 
       const keepBoard = document.getElementById('board').value;
       document.getElementById('uploadForm').reset();
-      document.getElementById('board').value = keepBoard;           // the next upload is usually for the same board
+      document.getElementById('board').value = keepBoard;
       document.getElementById('pdfPreviewLink').innerHTML = '';
-      refreshTypeList(); updateTypePreview();
-      setTimeout(() => { statusEl.textContent = ''; statusEl.className = ''; }, 8000);
+      updateWordMeter(document.getElementById('uploadSummaryCount'), '');
+      updateTypePreview();
+      setTimeout(() => { statusEl.textContent = ''; statusEl.className = 'status-message'; }, 7000);
     } catch (err) {
       statusEl.textContent = 'Upload failed: ' + err.message;
       statusEl.className   = 'status-message error';
+      toast('Upload failed: ' + err.message, 'error');
     } finally {
       btnText.textContent = 'Upload Material';
       document.getElementById('uploadForm').querySelectorAll('input,select,textarea,button').forEach(el => el.disabled = false);
@@ -185,22 +467,22 @@ function setupForms() {
   document.getElementById('editForm').onsubmit = async e => {
     e.preventDefault();
     if (!currentEditId) return;
+    const saveBtn = document.getElementById('editSaveBtn');
     const type = document.getElementById('editType').value;
     const updates = {
-      board:       document.getElementById('editBoard').value,
-      title:       document.getElementById('editTitle').value.trim(),
-      class:       document.getElementById('editClass').value,
-      subject:     document.getElementById('editSubject').value.trim(),
-      coverImage:  document.getElementById('editCoverImage').value.trim(),
-      pdfLink:     document.getElementById('editPdfLink').value.trim(),
-      description: document.getElementById('editDescription').value.trim(),
-      summary:     document.getElementById('editSummary').value.trim()
+      board:          document.getElementById('editBoard').value,
+      title:          document.getElementById('editTitle').value.trim(),
+      class:          document.getElementById('editClass').value,
+      subject:        document.getElementById('editSubject').value.trim(),
+      coverImage:     document.getElementById('editCoverImage').value.trim(),
+      pdfLink:        document.getElementById('editPdfLink').value.trim(),
+      description:    document.getElementById('editDescription').value.trim(),
+      summary:        document.getElementById('editSummary').value.trim(),
+      chapterNumber:  parseInt(document.getElementById('editChapterNumber').value) || null,
+      exerciseNumber: parseFloat(document.getElementById('editExerciseNumber').value) || null,
+      chapterTitle:   document.getElementById('editChapterTitle').value.trim() || null
     };
-    updates.chapterNumber  = parseInt(document.getElementById('editChapterNumber').value) || null;
-    updates.exerciseNumber = parseFloat(document.getElementById('editExerciseNumber').value) || null;
-    updates.chapterTitle   = document.getElementById('editChapterTitle').value.trim() || null;
     if (type === 'notes') {
-      // old Notes behaviour: chapter / exercise / review exercise, slug follows the numbers
       const isRev = document.getElementById('editReview').checked;
       const isEx  = isRev || !!updates.exerciseNumber;
       if (isRev) updates.exerciseNumber = null;
@@ -208,32 +490,77 @@ function setupForms() {
       updates.contentType = isEx ? 'exercise' : 'chapter';
     }
     try {
+      saveBtn.disabled = true;
       await DB.update(currentEditId, updates);
+      // Update in-memory list immediately
+      const idx = allMaterials.findIndex(x => x.id === currentEditId);
+      if (idx !== -1) {
+        Object.assign(allMaterials[idx], updates, {
+          summary: updates.summary || null,
+          summaryDraft: null,
+          subjectSlug: slugOf(updates.subject)
+        });
+      }
       closeModal('editModal');
-      loadMaterials();
-      alert('Material updated');
+      renderTableFiltered();
+      renderStats(allMaterials);
+      updateSummaryBadges();
+      if (document.getElementById('summariesPage').classList.contains('active')) renderSummaries();
+      toast('Material updated!', 'success');
     } catch (err) {
-      alert('Update failed: ' + err.message);
+      toast('Update failed: ' + err.message, 'error');
+    } finally {
+      saveBtn.disabled = false;
     }
   };
 
-  document.getElementById('closeEditModal').onclick  = () => closeModal('editModal');
-  document.getElementById('closeEditModal2').onclick = () => closeModal('editModal');
+  // Edit modal extra actions
+  document.getElementById('editDeleteBtn').onclick = () => {
+    if (currentEditId) deleteMaterial(currentEditId, true);
+  };
+  document.getElementById('editCopyUrlBtn').onclick = () => {
+    const a = document.getElementById('editLiveUrlBtn');
+    if (a && a.href && a.href !== '#') copyText(a.href);
+  };
+  document.getElementById('editDiscardDraftBtn').onclick = async () => {
+    if (!currentEditId) return;
+    if (!confirm('Discard this AI summary draft?')) return;
+    try {
+      await DB.discardSummaryDraft(currentEditId);
+      const item = allMaterials.find(x => x.id === currentEditId);
+      if (item) item.summaryDraft = null;
+      document.getElementById('editSummary').value = '';
+      document.getElementById('editSummaryBadge').classList.remove('show');
+      updateWordMeter(document.getElementById('editSummaryCount'), '');
+      renderTableFiltered();
+      renderStats(allMaterials);
+      updateSummaryBadges();
+      toast('AI draft discarded', 'info');
+    } catch (err) {
+      toast('Error: ' + err.message, 'error');
+    }
+  };
+
+  document.getElementById('closeEditModal').onclick   = () => closeModal('editModal');
+  document.getElementById('closeEditModal2').onclick  = () => closeModal('editModal');
   document.getElementById('closeViewMessage').onclick = () => closeModal('viewMessageModal');
 
-  ['editModal','viewMessageModal'].forEach(id => {
-    document.getElementById(id).onclick = e => { if (e.target.id === id) closeModal(id); };
+  ['editModal', 'viewMessageModal', 'blogModal'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.onclick = e => { if (e.target.id === id) closeModal(id); };
   });
 
+  // Backup & Import
   const importStatus = document.getElementById('importStatus');
   const say = t => { importStatus.textContent = t; };
 
   document.getElementById('exportBtn').onclick = async () => {
-    const items = await DB.getAll('all');
+    const items = allMaterials.length ? allMaterials : await DB.getAll('all');
     const blob = new Blob([JSON.stringify({ items }, null, 2)], { type: 'application/json' });
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `studyleem-materials-${new Date().toISOString().slice(0,10)}.json` });
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `studyleem-materials-${new Date().toISOString().slice(0, 10)}.json` });
     a.click(); URL.revokeObjectURL(a.href);
     say(`Exported ${items.length} materials.`);
+    toast(`Exported ${items.length} materials`, 'success');
   };
 
   document.getElementById('importFile').onchange = async function () {
@@ -245,12 +572,13 @@ function setupForms() {
       if (!Array.isArray(items)) throw new Error('File must be an array or {"items": [...]}');
       const r = await DB.importItems(items);
       say(`Imported ${r.imported} materials${r.skipped ? `, skipped ${r.skipped} invalid` : ''}.`);
-      loadStats(); loadMaterials();
-    } catch (e) { say('Error: ' + e.message); }
+      toast(`Imported ${r.imported} materials`, 'success');
+      await loadMaterials(true);
+    } catch (e) { say('Error: ' + e.message); toast(e.message, 'error'); }
     this.value = '';
   };
 
-  // Reads the OLD Firebase project over its public REST API (same access the old site had)
+  // Reads the OLD Firebase project over its public REST API
   document.getElementById('importBtn').onclick = async function () {
     const PROJECT = 'studyleem786', KEY = 'AIzaSyCsT4j__ioR0SS5nASTnj9QJH4QjUexBqA';
     const val = v => !v ? null : 'stringValue' in v ? v.stringValue : 'integerValue' in v ? Number(v.integerValue)
@@ -271,106 +599,120 @@ function setupForms() {
       } while (token);
       const r = await DB.importItems(items);
       say(`Imported ${r.imported} materials${r.skipped ? `, skipped ${r.skipped} invalid` : ''}.`);
-      loadStats(); loadMaterials();
-    } catch (e) { say('Error: ' + e.message); }
+      toast(`Imported ${r.imported} materials`, 'success');
+      await loadMaterials(true);
+    } catch (e) { say('Error: ' + e.message); toast(e.message, 'error'); }
     this.disabled = false;
   };
 
-  document.getElementById('searchMaterials').oninput = filterTable;
-  document.getElementById('filterClass').onchange    = filterTable;
-  document.getElementById('filterBoard').onchange    = filterTable;
-  document.getElementById('filterType').onchange     = filterTable;
+  // Filters
+  ['searchMaterials', 'filterClass', 'filterBoard', 'filterType', 'filterSummary'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el[id === 'searchMaterials' ? 'oninput' : 'onchange'] = renderTableFiltered;
+  });
   document.getElementById('searchMessages').oninput       = filterMessages;
   document.getElementById('filterMessageStatus').onchange = filterMessages;
+
+  // Summaries tab filters
+  ['sumFilter', 'sumBoard', 'sumClass'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.onchange = renderSummaries;
+  });
+  const sumReload = document.getElementById('sumReload');
+  if (sumReload) sumReload.onclick = () => loadMaterials(true);
+  const sumApproveAll = document.getElementById('sumApproveAll');
+  if (sumApproveAll) sumApproveAll.onclick = approveAllSummaries;
 }
 
-let knownTypes = [];
-async function refreshTypeList() {
-  try {
-    knownTypes = await DB.getTypes('all');
-    const names = {}; knownTypes.forEach(t => { names[t.label] = 1; });
-    ['Notes', 'Books', 'Main Exercise', 'Review Exercise', 'MCQs Explanation', 'Past Papers'].forEach(n => { names[n] = names[n] || 1; });
-    document.getElementById('typeSuggestions').innerHTML = Object.keys(names).map(n => `<option value="${escHtml(n)}"></option>`).join('');
-  } catch (_) {}
-}
 function updateTypePreview() {
-  const el = document.getElementById('typePreview'), v = document.getElementById('materialTypeText').value.trim();
-  const ch = document.getElementById('chapterNumber').value, ex = document.getElementById('exerciseNumber').value;
+  const el = document.getElementById('typePreview');
+  const v = document.getElementById('materialTypeText').value.trim();
+  const ch = document.getElementById('chapterNumber').value;
+  const ex = document.getElementById('exerciseNumber').value;
   const pill = document.getElementById('exercisePreview');
   if (pill) pill.textContent = 'Item: ' + (ch ? 'Chapter ' + ch : '—') + (ex ? ' · Exercise ' + (ch ? ch + '.' : '') + ex : '');
   el.style.background = ''; el.style.color = '';
   if (!v) { el.textContent = 'Type: — (write what you are uploading)'; return; }
   const r = SLT.resolve(v);
-  if (!r) { el.textContent = 'Please write the type with English letters (e.g. "Main Exercise")'; el.style.background = '#fef2f2'; el.style.color = '#b91c1c'; return; }
+  if (!r) { el.textContent = 'Use English letters (e.g. "Main Exercise")'; el.style.background = '#fef2f2'; el.style.color = '#b91c1c'; return; }
   const known = knownTypes.some(t => t.slug === r.slug);
-  el.textContent = `Shows as “${r.label}”  →  ${boardBase(document.getElementById('board').value)}/${r.slug}` + (known ? '' : '   ✨ NEW type – a new section will appear on the homepage');
+  el.textContent = `“${r.label}” → ${boardBase(document.getElementById('board').value)}/${r.slug}` + (known ? '' : '  ✨ NEW type');
 }
 
-function closeModal(id) {
-  document.getElementById(id).classList.remove('active');
-}
-
-// ── Materials ─────────────────────────────────────
-async function loadMaterials() {
-  const tbody = document.getElementById('materialsTableBody');
-  try {
-    tbody.innerHTML = '<tr><td colspan="9" class="loading">Loading...</td></tr>';
-    allMaterials = await DB.getAll('all');
-    const ft = document.getElementById('filterType'), cur = ft.value;
-    ft.innerHTML = '<option value="">All Types</option>' + SLT.typesFrom(allMaterials, { always: true }).map(t => `<option value="${escHtml(t.slug)}">${escHtml(t.label)} (${t.count})</option>`).join('');
-    ft.value = cur;
-    renderTable(allMaterials);
-  } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="8" class="loading">Error: ${escHtml(err.message)}</td></tr>`;
-  }
-}
-
-function renderTable(materials) {
-  const tbody = document.getElementById('materialsTableBody');
-  if (!materials.length) {
-    tbody.innerHTML = '<tr><td colspan="9" class="loading">No materials found</td></tr>';
-    return;
-  }
-  tbody.innerHTML = materials.map(m => {
-    const subSlug = m.subjectSlug || toSlug(m.subject || '');
-    const url = SLT.itemHref(m);
-    const chEx = m.review ? `Review Ex ${m.chapterNumber}`
-      : m.contentType === 'exercise'
-      ? `Ex ${m.chapterNumber}.${m.exerciseNumber || '?'}`
-      : (m.chapterNumber ? `Ch ${m.chapterNumber}` + (m.exerciseNumber != null && m.exerciseNumber !== '' ? ` · Ex ${m.exerciseNumber}` : '') : '—');
-    return `<tr>
-      <td><img src="${escHtml(m.coverImage)}" class="material-cover-thumb"
-          onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2760%27 height=%2760%27%3E%3Crect fill=%27%23f3f4f6%27 width=%2760%27 height=%2760%27/%3E%3C/svg%3E'"></td>
-      <td><span class="board-badge board-${escHtml(m.board)}">${m.board === 'punjab' ? 'Punjab' : 'Federal'}</span></td>
-      <td>${escHtml(m.title)}</td>
-      <td>${ic(SLT.icon(m.type))} ${escHtml(SLT.label(m.type, m.typeLabel))}</td>
-      <td>Class ${m.class}</td>
-      <td>${escHtml(m.subject)}</td>
-      <td>${chEx}</td>
-      <td>${url ? `<a href="${escHtml(url)}" target="_blank" rel="noopener" style="color:#2563eb;font-size:.78rem;">View ${ic('external')}</a>` : '—'}</td>
-      <td>
-        <div class="table-actions">
-          <button class="btn btn-secondary btn-sm" data-mat-edit="${escHtml(m.id)}">Edit</button>
-          <button class="btn btn-danger btn-sm"    data-mat-del="${escHtml(m.id)}">Delete</button>
-        </div>
-      </td>
-    </tr>`;
-  }).join('');
-}
-
-function filterTable() {
-  const search = document.getElementById('searchMaterials').value.toLowerCase();
-  const cls    = document.getElementById('filterClass').value;
-  const type   = document.getElementById('filterType').value;
-  const board  = document.getElementById('filterBoard').value;
+// ── Manage Materials Table ────────────────────────
+function getFilteredMaterials() {
+  const search = (document.getElementById('searchMaterials')?.value || '').toLowerCase();
+  const cls    = document.getElementById('filterClass')?.value || '';
+  const type   = document.getElementById('filterType')?.value || '';
+  const board  = document.getElementById('filterBoard')?.value || '';
+  const sum    = document.getElementById('filterSummary')?.value || '';
   let filtered = allMaterials;
   if (board)  filtered = filtered.filter(m => m.board === board);
   if (cls)    filtered = filtered.filter(m => m.class === cls);
   if (type)   filtered = filtered.filter(m => m.type  === type);
+  if (sum === 'draft')   filtered = filtered.filter(m => !m.summary && m.summaryDraft);
+  if (sum === 'live')    filtered = filtered.filter(m => !!m.summary);
+  if (sum === 'missing') filtered = filtered.filter(m => !m.summary && !m.summaryDraft);
   if (search) filtered = filtered.filter(m =>
     [m.title, m.subject, m.chapterTitle].some(v => v && v.toLowerCase().includes(search))
   );
-  renderTable(filtered);
+  return filtered;
+}
+
+function renderTableFiltered() {
+  const list = getFilteredMaterials();
+  const cnt = document.getElementById('materialsCount');
+  if (cnt) cnt.textContent = `${list.length} of ${allMaterials.length}`;
+  renderTable(list);
+}
+
+function summaryBadgeHtml(m) {
+  if (m.summary) return '<span class="sum-badge live">✓ Live</span>';
+  if (m.summaryDraft) return '<span class="sum-badge draft">✨ Draft</span>';
+  return '<span class="sum-badge missing">— None</span>';
+}
+
+function renderTable(materials) {
+  const tbody = document.getElementById('materialsTableBody');
+  if (!tbody) return;
+  if (!materials.length) {
+    tbody.innerHTML = '<tr><td colspan="10" class="loading">No materials match your filters.</td></tr>';
+    return;
+  }
+  const placeholder = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='52'%3E%3Crect fill='%23f1f5f9' width='40' height='52'/%3E%3C/svg%3E";
+  tbody.innerHTML = materials.map(m => {
+    const url = SLT.itemHref(m);
+    const fullUrl = url ? (location.origin + url) : '';
+    const hasDraft = !m.summary && m.summaryDraft;
+    const chEx = m.review ? `Review Ex ${m.chapterNumber}`
+      : m.contentType === 'exercise'
+      ? `Ex ${m.chapterNumber}.${m.exerciseNumber || '?'}`
+      : (m.chapterNumber ? `Ch ${m.chapterNumber}` + (m.exerciseNumber != null && m.exerciseNumber !== '' ? ` · Ex ${m.exerciseNumber}` : '') : '—');
+    const cover = safeHttpUrl(m.coverImage) || placeholder;
+    return `<tr class="${hasDraft ? 'row-draft' : ''}">
+      <td><img src="${escHtml(cover)}" class="material-cover-thumb" loading="lazy" onerror="this.src='${placeholder}'"></td>
+      <td><span class="board-badge board-${escHtml(m.board)}">${m.board === 'punjab' ? 'Punjab' : 'Federal'}</span></td>
+      <td class="mat-title-cell"><strong>${escHtml(m.title)}</strong>${m.chapterTitle ? `<span>${escHtml(m.chapterTitle)}</span>` : ''}</td>
+      <td><span class="type-chip">${ic(SLT.icon(m.type))} ${escHtml(SLT.label(m.type, m.typeLabel))}</span></td>
+      <td>Class ${escHtml(m.class)}</td>
+      <td>${escHtml(m.subject)}</td>
+      <td style="white-space:nowrap">${escHtml(chEx)}</td>
+      <td>${summaryBadgeHtml(m)}</td>
+      <td>
+        ${url ? `<div class="table-actions">
+          <a href="${escHtml(url)}" target="_blank" rel="noopener" class="btn btn-ghost btn-icon" title="Open live page">${ic('external')}</a>
+          <button type="button" class="btn btn-ghost btn-icon" data-copy-url="${escHtml(fullUrl)}" title="Copy URL">${ic('clipboard')}</button>
+        </div>` : '—'}
+      </td>
+      <td>
+        <div class="table-actions">
+          <button type="button" class="btn ${hasDraft ? 'btn-primary' : 'btn-secondary'} btn-sm" data-mat-edit="${escHtml(m.id)}">${hasDraft ? 'Review & Edit' : 'Edit'}</button>
+          <button type="button" class="btn btn-danger btn-icon" data-mat-del="${escHtml(m.id)}" title="Delete">${ic('trash')}</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
 }
 
 window.editMaterial = function(id) {
@@ -378,20 +720,40 @@ window.editMaterial = function(id) {
   if (!m) return;
   currentEditId = id;
   document.getElementById('editId').value          = id;
-  document.getElementById('editType').value         = m.type;
-  document.getElementById('editTypeShow').textContent = `${SLT.label(m.type, m.typeLabel)}  (${boardBase(m.board)}/${m.type})`;
-  document.getElementById('editBoard').value        = m.board || 'federal';
-  document.getElementById('editTitle').value        = m.title || '';
-  document.getElementById('editClass').value        = m.class || '';
-  document.getElementById('editSubject').value      = m.subject || '';
-  document.getElementById('editCoverImage').value   = m.coverImage || '';
-  document.getElementById('editPdfLink').value      = m.pdfLink || '';
-  document.getElementById('editDescription').value  = m.description || '';
-  document.getElementById('editSummary').value      = m.summary || m.summaryDraft || '';
-  const sb = document.getElementById('editSummaryBadge');
-  if (sb) sb.style.display = (!m.summary && m.summaryDraft) ? 'inline-block' : 'none';
-  const chRow = document.getElementById('editChapterRow');
-  chRow.style.display = 'block';
+  document.getElementById('editType').value        = m.type;
+  document.getElementById('editTypeShow').textContent = `${SLT.label(m.type, m.typeLabel)}`;
+  document.getElementById('editModalSubtitle').textContent = `${m.board === 'punjab' ? 'Punjab' : 'Federal'} · Class ${m.class} · ${m.subject}`;
+  document.getElementById('editBoard').value       = m.board || 'federal';
+  document.getElementById('editTitle').value       = m.title || '';
+  document.getElementById('editPreviewTitle').textContent = m.title || '—';
+  document.getElementById('editClass').value       = m.class || '';
+  document.getElementById('editSubject').value     = m.subject || '';
+  document.getElementById('editCoverImage').value  = m.coverImage || '';
+  document.getElementById('editPdfLink').value     = m.pdfLink || '';
+  document.getElementById('editDescription').value = m.description || '';
+
+  const draftWaiting = !m.summary && !!m.summaryDraft;
+  const sumVal = m.summary || m.summaryDraft || '';
+  document.getElementById('editSummary').value = sumVal;
+  updateWordMeter(document.getElementById('editSummaryCount'), sumVal);
+  document.getElementById('editSummaryBadge').classList.toggle('show', draftWaiting);
+
+  const placeholder = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='68'%3E%3Crect fill='%23e2e8f0' width='52' height='68'/%3E%3C/svg%3E";
+  document.getElementById('editCoverPreview').src = safeHttpUrl(m.coverImage) || placeholder;
+
+  const liveUrl = SLT.itemHref(m);
+  const liveBtn = document.getElementById('editLiveUrlBtn');
+  liveBtn.href = liveUrl || '#';
+  liveBtn.style.display = liveUrl ? '' : 'none';
+
+  const pdfSafe = safeHttpUrl(m.pdfLink);
+  const pdfBtn = document.getElementById('editPdfOpenBtn');
+  pdfBtn.href = pdfSafe || '#';
+  pdfBtn.style.display = pdfSafe ? '' : 'none';
+
+  const hint = document.getElementById('editBoardHint');
+  if (hint) hint.style.display = (m.board === 'punjab' && Number(m.class) < 9) ? 'block' : 'none';
+
   document.getElementById('editChapterNumber').value  = m.chapterNumber || '';
   document.getElementById('editExerciseNumber').value = m.exerciseNumber || '';
   document.getElementById('editReview').checked       = !!m.review;
@@ -400,41 +762,161 @@ window.editMaterial = function(id) {
   document.getElementById('editModal').classList.add('active');
 };
 
-window.deleteMaterial = async function(id) {
+window.deleteMaterial = async function(id, fromModal) {
   if (!confirm('Delete permanently? Cannot be undone.')) return;
   try {
     await DB.delete(id);
-    loadMaterials(); loadStats();
-    alert('Deleted');
+    allMaterials = allMaterials.filter(m => m.id !== id);
+    if (fromModal) closeModal('editModal');
+    renderTableFiltered();
+    renderStats(allMaterials);
+    updateSummaryBadges();
+    if (document.getElementById('summariesPage').classList.contains('active')) renderSummaries();
+    toast('Material deleted', 'success');
   } catch (err) {
-    alert('Error: ' + err.message);
+    toast('Error: ' + err.message, 'error');
   }
 };
 
+// ── Summaries Approval Tab ────────────────────────
+function shownSummaries() {
+  const f = document.getElementById('sumFilter')?.value || 'draft';
+  const b = document.getElementById('sumBoard')?.value || '';
+  const c = document.getElementById('sumClass')?.value || '';
+  return allMaterials.filter(m => {
+    if (b && m.board !== b) return false;
+    if (c && String(m.class) !== c) return false;
+    if (f === 'draft')   return !m.summary && !!m.summaryDraft;
+    if (f === 'live')    return !!m.summary;
+    if (f === 'missing') return !m.summary && !m.summaryDraft;
+    return true;
+  });
+}
+
+function renderSummaries() {
+  const box = document.getElementById('summariesList');
+  if (!box) return;
+  const f = document.getElementById('sumFilter')?.value || 'draft';
+  const list = shownSummaries();
+  const cnt = document.getElementById('sumCount');
+  if (cnt) cnt.textContent = `${list.length} item${list.length === 1 ? '' : 's'}`;
+  const approveAllBtn = document.getElementById('sumApproveAll');
+  if (approveAllBtn) approveAllBtn.style.display = (f === 'draft' && list.length > 0) ? '' : 'none';
+
+  if (!list.length) {
+    const msg = f === 'draft'
+      ? 'No AI summary drafts waiting for approval right now. You are all caught up!'
+      : f === 'live' ? 'No materials have a live summary matching these filters.' : 'No materials are missing summaries matching these filters.';
+    box.innerHTML = `<div class="panel-card" style="text-align:center;color:var(--ad-muted);padding:2.5rem 1rem">${escHtml(msg)}</div>`;
+    return;
+  }
+
+  const placeholder = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='50'%3E%3Crect fill='%23f1f5f9' width='38' height='50'/%3E%3C/svg%3E";
+  box.innerHTML = list.map(m => {
+    const text = f === 'live' ? (m.summary || '') : (m.summaryDraft || '');
+    const wc = wordCount(text);
+    const wcClass = (wc >= 100 && wc <= 200) ? 'ok' : (wc > 0 ? 'warn' : '');
+    const pdfHref = safeHttpUrl(m.pdfLink);
+    const liveHref = SLT.itemHref(m);
+    const cover = safeHttpUrl(m.coverImage) || placeholder;
+    const isDraft = f === 'draft';
+    const isLive = f === 'live';
+
+    return `<div class="sum-card ${isDraft ? 'is-draft' : (isLive ? 'is-live' : '')}" data-sum-card="${escHtml(m.id)}">
+      <div class="sum-card-head">
+        <div class="sum-card-title">
+          <img src="${escHtml(cover)}" alt="" loading="lazy" onerror="this.src='${placeholder}'">
+          <div>
+            <strong>${escHtml(m.title)}</strong>
+            <div class="sum-card-meta">
+              <span class="board-badge board-${escHtml(m.board)}">${m.board === 'punjab' ? 'Punjab' : 'Federal'}</span>
+              <span>Class ${escHtml(m.class)}</span>
+              <span>·</span>
+              <span>${escHtml(m.subject)}</span>
+              <span>·</span>
+              <span>${escHtml(SLT.label(m.type, m.typeLabel))}</span>
+            </div>
+          </div>
+        </div>
+        <div class="sum-card-links">
+          ${pdfHref ? `<a href="${escHtml(pdfHref)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">${ic('file')} PDF</a>` : ''}
+          ${liveHref ? `<a href="${escHtml(liveHref)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">${ic('external')} Page</a>` : ''}
+          <button type="button" class="btn btn-ghost btn-sm" data-mat-edit="${escHtml(m.id)}">Full Edit</button>
+        </div>
+      </div>
+
+      <textarea class="sum-textarea" data-sum-text="${escHtml(m.id)}" placeholder="Write a 100–200 word summary for students…">${escHtml(text)}</textarea>
+
+      <div class="sum-card-foot">
+        <span class="word-meter ${wcClass}" data-sum-wc="${escHtml(m.id)}">${wc} ${wc === 1 ? 'word' : 'words'}</span>
+        <div class="sum-card-actions">
+          ${isDraft ? `<button type="button" class="btn btn-danger btn-sm" data-sum-act="discard" data-id="${escHtml(m.id)}">Discard Draft</button>` : ''}
+          <button type="button" class="btn btn-success btn-sm" data-sum-act="approve" data-id="${escHtml(m.id)}">${isDraft ? 'Approve & Publish' : 'Save Summary'}</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function approveAllSummaries() {
+  const list = shownSummaries().filter(m => !m.summary && m.summaryDraft);
+  if (!list.length) return;
+  if (!confirm(`Approve and publish ${list.length} summary draft(s) as currently shown?`)) return;
+  const btn = document.getElementById('sumApproveAll');
+  btn.disabled = true;
+  let ok = 0, failed = '';
+  const todo = list.map(m => {
+    const ta = document.querySelector(`[data-sum-text="${window.CSS && CSS.escape ? CSS.escape(m.id) : m.id}"]`);
+    return { m, text: ta ? ta.value.trim() : (m.summaryDraft || '').trim() };
+  });
+  const worker = async () => {
+    while (todo.length) {
+      const { m, text } = todo.shift();
+      if (!text) continue;
+      try {
+        await DB.approveSummary(m.id, text);
+        m.summary = text;
+        m.summaryDraft = null;
+        ok++;
+      } catch (e) { failed = e.message; }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  btn.disabled = false;
+  renderSummaries();
+  renderStats(allMaterials);
+  updateSummaryBadges();
+  toast(`${ok} summaries published${failed ? ' (error: ' + failed + ')' : ''}`, failed ? 'warn' : 'success');
+}
+
 // ── Stats ─────────────────────────────────────────
-async function loadStats() {
+async function renderStats(preloaded) {
   try {
-    const s = await DB.getStats();
+    const s = await DB.getStats('all', preloaded);
     document.getElementById('totalMaterialsStat').textContent = s.total;
     document.getElementById('totalBooksStat').textContent     = s.books;
     document.getElementById('totalNotesStat').textContent     = s.notes;
-    document.getElementById('typeStatsExtra').innerHTML = (s.types || []).filter(t => t.slug !== 'notes' && t.slug !== 'books')
-      .map(t => `<div class="stat-card"><div class="stat-number">${t.count}</div><div class="stat-label">${escHtml(t.label)}</div></div>`).join('');
+    document.getElementById('typeStatsExtra').innerHTML = (s.types || [])
+      .filter(t => t.slug !== 'notes' && t.slug !== 'books')
+      .map(t => `<div class="stat-card"><div class="stat-number">${t.count}</div><div class="stat-label">${escHtml(t.label)}</div></div>`)
+      .join('');
+    document.getElementById('sumDraftCount').textContent   = s.summariesDraft;
+    document.getElementById('sumLiveCount').textContent    = s.summariesLive;
+    document.getElementById('sumMissingCount').textContent = s.summariesMissing;
     document.getElementById('boardFederalCount').textContent = s.byBoard.federal || 0;
-    document.getElementById('boardPunjabCount').textContent = s.byBoard.punjab || 0;
-    [5, 6, 7, 8].forEach(c => { const el = document.getElementById('class' + c + 'Count'); if (el) el.textContent = s.byClass[String(c)] || 0; });
-    document.getElementById('class9Count').textContent        = s.byClass['9']  || 0;
-    document.getElementById('class10Count').textContent       = s.byClass['10'] || 0;
-    document.getElementById('class11Count').textContent       = s.byClass['11'] || 0;
-    document.getElementById('class12Count').textContent       = s.byClass['12'] || 0;
+    document.getElementById('boardPunjabCount').textContent  = s.byBoard.punjab || 0;
+    [5, 6, 7, 8, 9, 10, 11, 12].forEach(c => {
+      const el = document.getElementById('class' + c + 'Count');
+      if (el) el.textContent = s.byClass[String(c)] || 0;
+    });
   } catch (err) { console.error('Stats error:', err); }
 }
 
-// ── Social links (shown in the website footer; saved in Firestore siteSettings/social) ──────────────
+// ── Social links ──────────────────────────────────
 function addSocialRow(link = {}) {
   const row = document.createElement('div');
-  row.style.cssText = 'display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.75rem';
-  row.innerHTML = '<input type="text" maxlength="40" placeholder="Title, e.g. Reddit" style="flex:1 1 9rem"><input type="url" placeholder="https://..." style="flex:3 1 14rem"><button type="button" class="btn">Remove</button>';
+  row.className = 'social-row';
+  row.innerHTML = '<input type="text" maxlength="40" placeholder="Title, e.g. YouTube"><input type="url" placeholder="https://..."><button type="button" class="btn btn-danger btn-sm">Remove</button>';
   const [title, url] = row.querySelectorAll('input');
   title.value = link.title || ''; url.value = link.url || '';
   row.querySelector('button').onclick = () => row.remove();
@@ -453,18 +935,31 @@ async function loadSocial() {
   document.getElementById('socialForm').onsubmit = async e => {
     e.preventDefault(); save.disabled = true;
     const list = [...rows.children].map(r => { const [t, u] = r.querySelectorAll('input'); return { title: t.value, url: u.value }; });
-    try { await Settings.saveSocial(list); st.textContent = 'Saved. The footer updates within about 10 minutes.'; st.className = 'status-message success'; }
-    catch (err) { st.textContent = err.message; st.className = 'status-message error'; }
+    try {
+      await Settings.saveSocial(list);
+      st.textContent = 'Saved. The footer updates within about 10 minutes.';
+      st.className = 'status-message success';
+      toast('Social links saved', 'success');
+    } catch (err) {
+      st.textContent = err.message;
+      st.className = 'status-message error';
+    }
     save.disabled = false;
   };
 }
 
 // ── Messages ──────────────────────────────────────
+function updateMsgBadge() {
+  const n = allMessages.filter(m => !m.read).length;
+  const b = document.getElementById('msgBadge');
+  if (b) { b.textContent = n; b.style.display = n ? 'inline-flex' : 'none'; }
+}
 async function loadMessages() {
   const tbody = document.getElementById('messagesTableBody');
   try {
-    tbody.innerHTML = '<tr><td colspan="7" class="loading">Loading...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" class="loading">Loading…</td></tr>';
     allMessages = await Messages.list();
+    updateMsgBadge();
     renderMessages(allMessages);
   } catch (err) {
     tbody.innerHTML = `<tr><td colspan="7" class="loading">Error: ${escHtml(err.message)}</td></tr>`;
@@ -481,15 +976,15 @@ function renderMessages(messages) {
     const date    = m.sentAt ? new Date(m.sentAt).toLocaleDateString('en-GB') : '—';
     const preview = (m.message || '').substring(0, 55) + ((m.message || '').length > 55 ? '…' : '');
     return `<tr style="${!m.read ? 'font-weight:600;background:#f0f7ff;' : ''}">
-      <td>${!m.read ? ic('dot') + ' New' : ic('check-circle') + ' Read'}</td>
+      <td>${!m.read ? '<span class="sum-badge draft">New</span>' : '<span class="sum-badge live">Read</span>'}</td>
       <td>${escHtml(m.name || '')}</td>
-      <td><a href="mailto:${escHtml(m.email||'')}">${escHtml(m.email||'')}</a></td>
+      <td><a href="mailto:${escHtml(m.email || '')}" style="color:var(--ad-primary)">${escHtml(m.email || '')}</a></td>
       <td>${escHtml(m.subjectLabel || m.subject || 'General')}</td>
-      <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(preview)}</td>
-      <td>${date}</td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(preview)}</td>
+      <td style="white-space:nowrap">${date}</td>
       <td><div class="table-actions">
         <button class="btn btn-secondary btn-sm" data-msg-view="${escHtml(m.id)}">View</button>
-        <button class="btn btn-danger btn-sm"    data-msg-del="${escHtml(m.id)}">Delete</button>
+        <button class="btn btn-danger btn-icon" data-msg-del="${escHtml(m.id)}" title="Delete">${ic('trash')}</button>
       </div></td>
     </tr>`;
   }).join('');
@@ -508,25 +1003,26 @@ function filterMessages() {
 }
 
 window.viewMessage = async function(id) {
-  const msg  = allMessages.find(m => m.id === id);
+  const msg = allMessages.find(m => m.id === id);
   if (!msg) return;
   const date = msg.sentAt ? new Date(msg.sentAt).toLocaleString('en-GB') : '—';
   document.getElementById('viewMessageBody').innerHTML = `
     <table style="width:100%;border-collapse:collapse;margin-bottom:1rem;">
-      <tr><td style="padding:.45rem 0;color:#6b7280;width:110px"><strong>From:</strong></td><td>${escHtml(msg.name||'')}</td></tr>
-      <tr><td style="padding:.45rem 0;color:#6b7280"><strong>Email:</strong></td><td><a href="mailto:${escHtml(msg.email||'')}" style="color:#2563eb">${escHtml(msg.email||'')}</a></td></tr>
-      <tr><td style="padding:.45rem 0;color:#6b7280"><strong>Date:</strong></td><td>${date}</td></tr>
+      <tr><td style="padding:.4rem 0;color:#64748b;width:90px"><strong>From</strong></td><td>${escHtml(msg.name || '')}</td></tr>
+      <tr><td style="padding:.4rem 0;color:#64748b"><strong>Email</strong></td><td><a href="mailto:${escHtml(msg.email || '')}" style="color:#2563eb">${escHtml(msg.email || '')}</a></td></tr>
+      <tr><td style="padding:.4rem 0;color:#64748b"><strong>Date</strong></td><td>${date}</td></tr>
     </table>
-    <hr style="margin:1rem 0;border:1px solid #e5e7eb;">
-    <p style="line-height:1.8;white-space:pre-wrap;color:#1f2937;margin-bottom:1.5rem">${escHtml(msg.message||'')}</p>
-    <a href="mailto:${escHtml(msg.email||'')}?subject=Re: StudyLeem" class="btn btn-primary">${ic('undo')} Reply</a>`;
+    <hr style="margin:1rem 0;border:0;border-top:1px solid var(--ad-border);">
+    <p style="line-height:1.75;white-space:pre-wrap;color:var(--ad-text);margin-bottom:1.5rem">${escHtml(msg.message || '')}</p>
+    <a href="mailto:${escHtml(msg.email || '')}?subject=Re: StudyLeem" class="btn btn-primary">${ic('undo')} Reply</a>`;
   document.getElementById('viewMessageModal').classList.add('active');
   if (!msg.read) {
     try {
       await Messages.markRead(id);
       const idx = allMessages.findIndex(m => m.id === id);
       if (idx !== -1) allMessages[idx].read = true;
-      renderMessages(allMessages);
+      updateMsgBadge();
+      filterMessages();
     } catch (e) { console.error(e); }
   }
 };
@@ -536,28 +1032,32 @@ window.deleteMessage = async function(id) {
   try {
     await Messages.remove(id);
     allMessages = allMessages.filter(m => m.id !== id);
-    renderMessages(allMessages);
-  } catch (err) { alert('Error: ' + err.message); }
+    updateMsgBadge();
+    filterMessages();
+    toast('Message deleted', 'success');
+  } catch (err) { toast('Error: ' + err.message, 'error'); }
 };
 
-// ── Approvals: PDFs from the Drive auto-publishers wait here until the admin approves them ─────────────
+// ── Approvals (legacy) ────────────────────────────
 let allPending = [];
 async function refreshApprovalBadge() {
   try {
     const list = await Pending.list();
     const n = list.filter(x => x.status === 'pending').length, b = document.getElementById('approvalBadge');
-    if (b) { b.textContent = n; b.style.display = n ? 'inline-block' : 'none'; }
-    const lg = document.getElementById('legacyApprovalsLink'); if (lg) lg.style.display = list.length ? '' : 'none';      // the old tab only shows while it still holds items
+    if (b) { b.textContent = n; b.style.display = n ? 'inline-flex' : 'none'; }
+    const lg = document.getElementById('legacyApprovalsLink');
+    if (lg) lg.style.display = list.length ? '' : 'none';
   } catch (_) {}
   refreshRenameBadge();
 }
 async function loadApprovals() {
   const body = document.getElementById('approvalsBody');
-  body.innerHTML = '<tr><td colspan="8" class="loading">Loading...</td></tr>';
-  try { allPending = await Pending.list(); } catch (e) { body.innerHTML = '<tr><td colspan="8" class="loading">' + escHtml(e.message) + '</td></tr>'; return; }
+  body.innerHTML = '<tr><td colspan="8" class="loading">Loading…</td></tr>';
+  try { allPending = await Pending.list(); }
+  catch (e) { body.innerHTML = '<tr><td colspan="8" class="loading">' + escHtml(e.message) + '</td></tr>'; return; }
   renderApprovals();
   const n = allPending.filter(x => x.status === 'pending').length, b = document.getElementById('approvalBadge');
-  if (b) { b.textContent = n; b.style.display = n ? 'inline-block' : 'none'; }
+  if (b) { b.textContent = n; b.style.display = n ? 'inline-flex' : 'none'; }
 }
 function shownApprovals() { const f = document.getElementById('approvalFilter').value; return allPending.filter(x => x.status === f); }
 function renderApprovals() {
@@ -565,15 +1065,16 @@ function renderApprovals() {
   document.getElementById('approveAllBtn').style.display = rejected ? 'none' : '';
   if (!list.length) { body.innerHTML = '<tr><td colspan="8" class="loading">' + (rejected ? 'No rejected items.' : 'Nothing is waiting for approval.') + '</td></tr>'; return; }
   body.innerHTML = list.map(p => {
-    const href = /^https?:\/\//i.test(p.pdfLink || '') ? p.pdfLink : '';
-    return '<tr><td>' + (/^https?:\/\//i.test(p.coverImage || '') ? '<img src="' + escHtml(p.coverImage) + '" alt="" style="width:36px;height:46px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:.5rem" referrerpolicy="no-referrer">' : '') +
+    const href = safeHttpUrl(p.pdfLink);
+    const cov = safeHttpUrl(p.coverImage);
+    return '<tr><td>' + (cov ? '<img src="' + escHtml(cov) + '" alt="" style="width:36px;height:46px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:.5rem" referrerpolicy="no-referrer">' : '') +
       '<b>' + escHtml(p.title || '') + '</b><br><small>' + escHtml(p.subject || '') + (p.seoTitle ? ' · ' + escHtml(p.seoTitle) : '') + '</small></td>' +
       '<td>' + escHtml(p.board === 'punjab' ? 'Punjab' : 'Federal') + '</td><td>' + escHtml(p.class) + '</td><td>' + escHtml(p.typeLabel || p.type || '') + '</td>' +
       '<td>' + (p.action === 'replace' ? '<span class="board-badge board-federal">Replace PDF</span>' : '<span class="board-badge board-punjab">New</span>') + '</td>' +
       '<td>' + (href ? '<a href="' + escHtml(href) + '" target="_blank" rel="noopener noreferrer">Open</a>' : '—') + '</td>' +
       '<td>' + (p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '') + '</td><td style="white-space:nowrap">' +
-      (rejected ? '<button class="btn btn-primary btn-sm" data-ap="restore" data-id="' + escHtml(p.id) + '">Restore</button> <button class="btn btn-sm" data-ap="remove" data-id="' + escHtml(p.id) + '">Delete</button>'
-                : '<button class="btn btn-primary btn-sm" data-ap="approve" data-id="' + escHtml(p.id) + '">Approve</button> <button class="btn btn-sm" data-ap="reject" data-id="' + escHtml(p.id) + '">Reject</button>') + '</td></tr>';
+      (rejected ? '<button class="btn btn-primary btn-sm" data-ap="restore" data-id="' + escHtml(p.id) + '">Restore</button> <button class="btn btn-danger btn-sm" data-ap="remove" data-id="' + escHtml(p.id) + '">Delete</button>'
+                : '<button class="btn btn-primary btn-sm" data-ap="approve" data-id="' + escHtml(p.id) + '">Approve</button> <button class="btn btn-secondary btn-sm" data-ap="reject" data-id="' + escHtml(p.id) + '">Reject</button>') + '</td></tr>';
   }).join('');
 }
 async function approvalAction(act, id, quiet) {
@@ -583,13 +1084,54 @@ async function approvalAction(act, id, quiet) {
     else if (act === 'restore') await Pending.restore(id);
     else if (act === 'remove') { if (quiet !== true && !confirm('Delete this item permanently?')) return false; await Pending.remove(id); }
     return true;
-  } catch (e) { alert('Error: ' + e.message); return false; }
+  } catch (e) { toast('Error: ' + e.message, 'error'); return false; }
 }
+
+// ── Global Delegated Click / Change / Input ───────
 document.addEventListener('click', async e => {
+  const cp = e.target.closest && e.target.closest('[data-copy-url]');
+  if (cp) { copyText(cp.dataset.copyUrl); return; }
   const me = e.target.closest && e.target.closest('[data-mat-edit]'); if (me) return editMaterial(me.dataset.matEdit);
   const md = e.target.closest && e.target.closest('[data-mat-del]');  if (md) return deleteMaterial(md.dataset.matDel);
   const mv = e.target.closest && e.target.closest('[data-msg-view]'); if (mv) return viewMessage(mv.dataset.msgView);
   const mr = e.target.closest && e.target.closest('[data-msg-del]');  if (mr) return deleteMessage(mr.dataset.msgDel);
+
+  const sa = e.target.closest && e.target.closest('[data-sum-act]');
+  if (sa) {
+    const id = sa.dataset.id, act = sa.dataset.sumAct;
+    const sel = window.CSS && CSS.escape ? CSS.escape(id) : id;
+    const card = document.querySelector(`[data-sum-card="${sel}"]`);
+    const ta = document.querySelector(`[data-sum-text="${sel}"]`);
+    const item = allMaterials.find(x => x.id === id);
+    sa.disabled = true;
+    try {
+      if (act === 'approve') {
+        const text = ta ? ta.value.trim() : '';
+        if (!text) { toast('Summary text cannot be empty', 'warn'); sa.disabled = false; return; }
+        await DB.approveSummary(id, text);
+        if (item) { item.summary = text; item.summaryDraft = null; }
+        toast('Summary approved & published!', 'success');
+        if (document.getElementById('sumFilter').value !== 'live' && card) card.remove();
+      } else if (act === 'discard') {
+        if (!confirm('Discard this AI draft?')) { sa.disabled = false; return; }
+        await DB.discardSummaryDraft(id);
+        if (item) item.summaryDraft = null;
+        toast('AI draft discarded', 'info');
+        if (card) card.remove();
+      }
+      updateSummaryBadges();
+      renderStats(allMaterials);
+      const remain = shownSummaries().length;
+      const cnt = document.getElementById('sumCount');
+      if (cnt) cnt.textContent = `${remain} item${remain === 1 ? '' : 's'}`;
+      if (!remain) renderSummaries();
+    } catch (err) {
+      toast('Error: ' + err.message, 'error');
+      sa.disabled = false;
+    }
+    return;
+  }
+
   const b = e.target.closest && e.target.closest('[data-ap]');
   if (b) { b.disabled = true; if (await approvalAction(b.dataset.ap, b.dataset.id)) await loadApprovals(); else b.disabled = false; return; }
   if (e.target.id === 'approveAllBtn') {
@@ -597,15 +1139,20 @@ document.addEventListener('click', async e => {
     if (!confirm('Approve and publish ' + list.length + ' item(s) now?')) return;
     e.target.disabled = true; let ok = 0;
     for (const p of list) { if (await approvalAction('approve', p.id)) ok++; else break; }
-    e.target.disabled = false; alert(ok + ' of ' + list.length + ' published.'); loadApprovals();
+    e.target.disabled = false; toast(ok + ' of ' + list.length + ' published.', 'success'); loadApprovals();
   }
   if (e.target.id === 'approvalsReload') loadApprovals();
 });
 document.addEventListener('change', e => { if (e.target.id === 'approvalFilter') renderApprovals(); });
+document.addEventListener('input', e => {
+  if (e.target.matches && e.target.matches('[data-sum-text]')) {
+    const id = e.target.dataset.sumText;
+    const wc = document.querySelector(`[data-sum-wc="${window.CSS && CSS.escape ? CSS.escape(id) : id}"]`);
+    updateWordMeter(wc, e.target.value);
+  }
+});
 
-// ── Name Approvals: the Drive scripts suggest a file name; the admin approves / edits it BEFORE rename + rebrand ─────────────
-/* ---- name check: a faithful port of parseName_ in AutoPublisher.gs / script_check in the rebrander.
-        Would the Auto-Publisher accept this file name?  ->  { ok:true, info:{...} }  or  { ok:false, reason:'...' } ---- */
+// ── Name Approvals ────────────────────────────────
 var NC_SMALL = { of: 1, and: 1, the: 1, 'in': 1, to: 1, a: 1, an: 1, 'for': 1, on: 1 };
 function ncTc(text) {
   return String(text || '').split(/\s+/).filter(Boolean).map(function (w, i) {
@@ -654,15 +1201,11 @@ function nameCheck(fileName) {
     const hit = NC_TYPE_LOOKUP.find(x => t.length > x.tk.length && ncEq(t.slice(-x.tk.length), x.tk));
     if (hit) tail = '-' + t.splice(-hit.tk.length).join('-');
   }
-
-  // where the subject ends
   let end = 0;
   for (let i = 0; i < t.length && !end; i++) {
     const sub = NC_SUBJ_LOOKUP.find(x => t.length - i >= x.tk.length && ncEq(t.slice(i), x.tk));
     if (sub) end = i + sub.tk.length;
   }
-
-  // Urdu / English version: right after the subject, or at the end after a chapter number
   let medium = '';
   if (end) {
     const isMed = w => /^(urdu|english|اردو)$/i.test(w || '');
@@ -674,15 +1217,11 @@ function nameCheck(fileName) {
       t.splice(at, /^medium$/i.test(t[at + 1] || '') ? 2 : 1);
     }
   }
-
-  // poems and surahs need no chapter number and no type word
-  const NAMED = { nazam: 'Nazam', nazm: 'Nazm', ghazal: 'Ghazal', gazal: 'Ghazal', poem: 'Poem', surah: 'Surah', surat: 'Surah', sura: 'Surah',
-    'نظم': 'Nazam', 'غزل': 'Ghazal', 'سورہ': 'Surah', 'سورۃ': 'Surah', 'سورت': 'Surah' };
+  const NAMED = { nazam: 'Nazam', nazm: 'Nazm', ghazal: 'Ghazal', gazal: 'Ghazal', poem: 'Poem', surah: 'Surah', surat: 'Surah', sura: 'Surah', 'نظم': 'Nazam', 'غزل': 'Ghazal', 'سورہ': 'Surah', 'سورۃ': 'Surah', 'سورت': 'Surah' };
   for (let i = end; i < t.length; i++) {
     const word = NAMED[t[i].toLowerCase()];
     if (word && (!end || i === end)) { t[i] = word; if (!tail) tail = '-Notes'; break; }
   }
-
   const c = nameCheckBase(t.join('-') + tail + replace);
   if (c.ok && medium === 'Urdu' && c.info.subject !== 'Urdu') c.info.subject += ' (Urdu)';
   return c;
@@ -733,35 +1272,22 @@ function nameCheckBase(fileName) {
 let allRename = [];
 function setRenameBadge() {
   const n = allRename.filter(x => x.status === 'suggested').length, b = document.getElementById('renameBadge');
-  if (b) { b.textContent = n; b.style.display = n ? 'inline-block' : 'none'; }
+  if (b) { b.textContent = n; b.style.display = n ? 'inline-flex' : 'none'; }
 }
 async function refreshRenameBadge() { try { allRename = await NameQueue.list(); setRenameBadge(); } catch (_) {} }
-function rqStyle() {
-  if (document.getElementById('rqStyle')) return;
-  const st = document.createElement('style'); st.id = 'rqStyle';
-  st.textContent = '.rq-card{display:flex;gap:1rem;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:.9rem;margin-bottom:.9rem;flex-wrap:wrap}' +
-    '.rq-thumb{width:190px;max-width:100%;border-radius:8px;border:1px solid #e2e8f0;background:#f1f5f9;align-self:flex-start;cursor:zoom-in}' +
-    '.rq-thumb.rq-big{width:min(520px,100%);cursor:zoom-out}' +
-    '.rq-body{flex:1;min-width:240px}.rq-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:#64748b;margin:.5rem 0 .15rem}' +
-    '.rq-old{font-size:.85rem;color:#334155;word-break:break-all}.rq-name{width:100%;box-sizing:border-box;padding:.55rem .65rem;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:.92rem}' +
-    '.rq-check{font-size:.8rem;margin:.3rem 0}.rq-ok{color:#15803d}.rq-bad{color:#b91c1c}.rq-note{font-size:.78rem;color:#64748b;margin:.3rem 0}.rq-actions{margin-top:.5rem;display:flex;gap:.5rem;flex-wrap:wrap}';
-  document.head.appendChild(st);
-}
 function rqTime(msg) { const el = document.getElementById('rqTime'); if (el) el.textContent = msg || ''; }
 function rqCacheGet() { try { return JSON.parse(sessionStorage.getItem('rqList') || 'null'); } catch (_) { return null; } }
 function rqCacheSet(list) { try { sessionStorage.setItem('rqList', JSON.stringify(list)); } catch (_) {} }
-/** shows the list saved a moment ago AT ONCE, then refreshes it from the database (about 1 second) */
+
 async function loadRename(force) {
-  rqStyle();
   const box = document.getElementById('rqList'), t0 = performance.now(), cached = force ? null : rqCacheGet();
-  if (cached && cached.length) { allRename = cached; renderRename(); setRenameBadge(); rqTime('showing the saved list, refreshing…'); }
-  else box.innerHTML = '<p class="loading">Loading...</p>';
+  if (cached && cached.length) { allRename = cached; renderRename(); setRenameBadge(); rqTime('cached, refreshing…'); }
+  else box.innerHTML = '<p class="loading">Loading…</p>';
   try { allRename = await NameQueue.list(); }
   catch (e) { if (!(cached && cached.length)) box.innerHTML = '<p class="loading">' + escHtml(e.message) + '</p>'; rqTime('could not refresh: ' + e.message); return; }
   rqCacheSet(allRename); renderRename(); setRenameBadge();
-  rqTime('Loaded ' + allRename.length + ' item(s) in ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s' + (NameQueue.lastPath ? ' (' + NameQueue.lastPath + ')' : ''));
+  rqTime(`${allRename.length} item(s) · ${((performance.now() - t0) / 1000).toFixed(1)}s` + (NameQueue.lastPath ? ` (${NameQueue.lastPath})` : ''));
 }
-/** after an action: update the item in memory and take its card away - NO reload of the list (and other cards keep what you typed) */
 function rqLocal(id, patch, drop) {
   const i = allRename.findIndex(x => x.id === id);
   if (i >= 0) { if (drop) allRename.splice(i, 1); else Object.assign(allRename[i], patch); }
@@ -775,7 +1301,6 @@ function shownRename() {
   const f = document.getElementById('rqFilter').value, b = document.getElementById('rqBoard').value;
   return allRename.filter(x => x.status === f && (!b || (x.board || 'federal') === b));
 }
-// board rule kept from the old approval step: Punjab Board material is Class 9-12 only
 function nameCheckBoard(name, board) {
   const c = nameCheck(name);
   if (c.ok && board === 'punjab' && Number(c.info.cls) < 9) return { ok: false, reason: 'Punjab Board material is Class 9-12 only' };
@@ -788,7 +1313,6 @@ function rqCheckHtml(name, board) {
 }
 function rqImgOk(t) { return /^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(t || ''); }
 const rqThumbCache = new Map();
-/** previews are loaded one by one AFTER the list is shown (the list itself is tiny) - 3 at a time */
 async function rqLoadThumbs() {
   const todo = [...document.querySelectorAll('#rqList .rq-ph[data-th]')].filter(el => el.textContent.indexOf('Loading') === 0);
   let i = 0;
@@ -809,18 +1333,18 @@ async function rqLoadThumbs() {
 function renderRename() {
   const box = document.getElementById('rqList'), list = shownRename(), f = document.getElementById('rqFilter').value;
   document.getElementById('rqApproveAll').style.display = f === 'suggested' ? '' : 'none';
-  if (!list.length) { box.innerHTML = '<p class="loading">Nothing here.</p>'; return; }
+  if (!list.length) { box.innerHTML = '<div class="panel-card" style="text-align:center;color:var(--ad-muted);padding:2rem">Nothing here.</div>'; return; }
   box.innerHTML = list.map(p => {
     const thumb = rqImgOk(p.thumb) ? '<img class="rq-thumb" alt="Page 1 preview" src="' + p.thumb + '">'
       : '<div class="rq-thumb rq-ph" data-th="' + escHtml(p.id) + '" style="height:150px;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:.8rem;text-align:center">' + (p.hasThumb === false ? 'No preview' : 'Loading preview…') + '</div>';
     const editable = p.status === 'suggested' || p.status === 'error';
     const shown = p.finalName || p.suggestedName || '';
     const acts = f === 'suggested' || f === 'error'
-      ? '<button class="btn btn-primary btn-sm" data-rq="approve" data-id="' + escHtml(p.id) + '">Approve</button> <button class="btn btn-sm" data-rq="reject" data-id="' + escHtml(p.id) + '">Reject</button>'
-      : f === 'rejected' ? '<button class="btn btn-primary btn-sm" data-rq="restore" data-id="' + escHtml(p.id) + '">Restore</button> <button class="btn btn-sm" data-rq="remove" data-id="' + escHtml(p.id) + '">Delete</button>'
-      : f === 'approved' ? '<button class="btn btn-sm" data-rq="restore" data-id="' + escHtml(p.id) + '">Back to waiting</button>' : '';
+      ? '<button class="btn btn-primary btn-sm" data-rq="approve" data-id="' + escHtml(p.id) + '">Approve</button> <button class="btn btn-secondary btn-sm" data-rq="reject" data-id="' + escHtml(p.id) + '">Reject</button>'
+      : f === 'rejected' ? '<button class="btn btn-primary btn-sm" data-rq="restore" data-id="' + escHtml(p.id) + '">Restore</button> <button class="btn btn-danger btn-sm" data-rq="remove" data-id="' + escHtml(p.id) + '">Delete</button>'
+      : f === 'approved' ? '<button class="btn btn-secondary btn-sm" data-rq="restore" data-id="' + escHtml(p.id) + '">Back to waiting</button>' : '';
     return '<div class="rq-card" data-card="' + escHtml(p.id) + '">' + thumb + '<div class="rq-body">' +
-      '<span class="board-badge ' + (p.board === 'punjab' ? 'board-punjab' : 'board-federal') + '">' + (p.board === 'punjab' ? 'Punjab' : 'Federal') + '</span> <small>' + escHtml(p.folderPath || '') + '</small>' +
+      '<span class="board-badge ' + (p.board === 'punjab' ? 'board-punjab' : 'board-federal') + '">' + (p.board === 'punjab' ? 'Punjab' : 'Federal') + '</span> <small style="color:var(--ad-muted)">' + escHtml(p.folderPath || '') + '</small>' +
       '<div class="rq-label">Old name</div><div class="rq-old">' + escHtml(p.oldName || '') + '</div>' +
       '<div class="rq-label">' + (editable ? 'Suggested name — edit if needed' : 'Name') + '</div>' +
       '<input class="rq-name" type="text" value="' + escHtml(shown) + '"' + (editable ? '' : ' readonly') + ' spellcheck="false">' +
@@ -836,8 +1360,9 @@ async function rqApprove(id) {
   const name = card ? card.querySelector('.rq-name').value.trim() : '';
   const rec = allRename.find(x => x.id === id) || {};
   const c = nameCheckBoard(name, rec.board);
-  if (!c.ok) { alert('Cannot approve yet: ' + c.reason); return false; }
-  try { await NameQueue.approve(id, name); rqLocal(id, { status: 'approved', finalName: name }); return true; } catch (e) { alert('Error: ' + e.message); return false; }
+  if (!c.ok) { toast('Cannot approve: ' + c.reason, 'warn'); return false; }
+  try { await NameQueue.approve(id, name); rqLocal(id, { status: 'approved', finalName: name }); return true; }
+  catch (e) { toast('Error: ' + e.message, 'error'); return false; }
 }
 document.addEventListener('click', async e => {
   const t = e.target;
@@ -850,8 +1375,8 @@ document.addEventListener('click', async e => {
       else if (act === 'reject') { await NameQueue.reject(id); rqLocal(id, { status: 'rejected' }); ok = true; }
       else if (act === 'restore') { await NameQueue.restore(id); rqLocal(id, { status: 'suggested' }); ok = true; }
       else if (act === 'remove') { if (confirm('Delete this item permanently?')) { await NameQueue.remove(id); rqLocal(id, null, true); ok = true; } }
-    } catch (err) { alert('Error: ' + err.message); }
-    if (ok) rqTime('Done in ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s'); else b.disabled = false;
+    } catch (err) { toast('Error: ' + err.message, 'error'); }
+    if (ok) rqTime('Done in ' + ((performance.now() - t0) / 1000).toFixed(1) + 's'); else b.disabled = false;
     return;
   }
   if (t.id === 'rqApproveAll') {
@@ -859,7 +1384,7 @@ document.addEventListener('click', async e => {
     if (!confirm('Approve ' + list.length + ' name(s) exactly as shown in the boxes? Names the publisher would not accept are skipped.')) return;
     t.disabled = true; let ok = 0, skipped = 0, failed = '';
     const todo = list.map(p => ({ p, name: ((document.querySelector('[data-card="' + (window.CSS && CSS.escape ? CSS.escape(p.id) : p.id) + '"] .rq-name') || {}).value || '').trim() }));
-    const worker = async () => {                                   // 4 at a time
+    const worker = async () => {
       while (todo.length) {
         const { p, name } = todo.shift();
         if (!nameCheckBoard(name, p.board).ok) { skipped++; continue; }
@@ -868,21 +1393,14 @@ document.addEventListener('click', async e => {
     };
     await Promise.all([worker(), worker(), worker(), worker()]);
     t.disabled = false; rqCacheSet(allRename); renderRename(); setRenameBadge();
-    alert(ok + ' approved' + (skipped ? ', ' + skipped + ' skipped (fix the name first)' : '') + (failed ? '. Error: ' + failed : '') + '.');
+    toast(ok + ' approved' + (skipped ? ', ' + skipped + ' skipped' : '') + (failed ? '. Error: ' + failed : ''), failed ? 'warn' : 'success');
   }
   if (t.id === 'rqReload') loadRename(true);
 });
 document.addEventListener('change', e => { if (e.target.id === 'rqFilter' || e.target.id === 'rqBoard') renderRename(); });
-document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('rq-name')) { const card = e.target.closest('.rq-card'), c = card.querySelector('.rq-check'), rec = allRename.find(x => x.id === card.dataset.card) || {}; if (c) c.innerHTML = rqCheckHtml(e.target.value, rec.board); } });
-
-// ── Utilities ─────────────────────────────────────
-function escHtml(t) {
-  if (!t) return '';
-  const d = document.createElement('div');
-  d.textContent = t;
-  return d.innerHTML;
-}
-
-function toSlug(str) {
-  return String(str).toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9\-]/g,'').replace(/-+/g,'-').replace(/^-|-$/g,'');
-}
+document.addEventListener('input', e => {
+  if (e.target.classList && e.target.classList.contains('rq-name')) {
+    const card = e.target.closest('.rq-card'), c = card.querySelector('.rq-check'), rec = allRename.find(x => x.id === card.dataset.card) || {};
+    if (c) c.innerHTML = rqCheckHtml(e.target.value, rec.board);
+  }
+});

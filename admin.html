@@ -8,168 +8,257 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Admin Panel – StudyLeem</title>
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
-<link rel="stylesheet" href="/styles.css">
-<link rel="stylesheet" href="/pro.css">
-<link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/blog.css">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-
-<style>
-/* Admin extra styles */
-.upload-card{background:#fff;border-radius:16px;padding:2rem;box-shadow:0 2px 12px rgba(0,0,0,.06);margin-bottom:2rem;}
-.content-type-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.25rem;}
-@media(max-width:640px){.content-type-row{grid-template-columns:1fr;}}
-.content-type-label{display:flex;flex-direction:column;align-items:center;border:2px solid #e5e7eb;border-radius:12px;padding:1rem;cursor:pointer;transition:all .2s;text-align:center;}
-.content-type-label input{display:none;}
-.content-type-label:has(input:checked){border-color:#2563eb;background:#eff6ff;}
-.content-type-label .ct-icon{font-size:1.75rem;margin-bottom:.25rem;}
-.preview-pill{display:inline-block;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;border-radius:999px;padding:.2rem .75rem;font-size:.8rem;font-weight:600;margin-top:.5rem;}
-.url-preview-link{font-size:.78rem;color:#6b7280;margin-top:.35rem;word-break:break-all;}
-.url-preview-link a{color:#2563eb;text-decoration:underline;}
-</style>
-<link rel="stylesheet" href="/board.css">
+<link rel="stylesheet" href="/admin.css">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="/boards.js"></script>
-<style>
-@media(max-width:768px){
-.admin-main{margin-left:0!important;width:100%;min-width:0;padding:.75rem!important}
-.admin-main *{min-width:0;max-width:100%}
-.admin-main .admin-table{display:block;overflow-x:auto;min-width:0}
-.admin-table th,.admin-table td{min-width:6.5rem}
-.admin-main input,.admin-main select,.admin-main textarea,.modal input,.modal select,.modal textarea{width:100%;font-size:16px}
-.admin-main .form-row,.modal .form-row{grid-template-columns:1fr!important}
-.admin-main button{min-height:44px}
-.admin-sidebar{z-index:1100;overflow-y:auto;height:100dvh}
-.modal-content{width:94vw!important;max-height:90dvh;overflow-y:auto}
-}
-</style>
 </head>
 <body class="admin-body">
 
 <!-- Login -->
 <div id="loginPage" class="admin-login-container">
   <div class="login-box">
-    <img src="/logo.png" alt="StudyLeem" class="login-logo">
-    <h2>Admin Login</h2>
+    <div class="login-brand">
+      <img src="/logo.png" alt="StudyLeem" class="login-logo">
+      <h2>Admin Panel</h2>
+      <p class="login-sub">Sign in to manage materials, summaries, and content.</p>
+    </div>
     <form id="loginForm">
-      <div class="form-group"><label>Email</label><input type="email" id="email" required autocomplete="username"></div>
-      <div class="form-group"><label>Password</label><input type="password" id="password" required autocomplete="current-password"></div>
-      <button type="submit" class="btn btn-primary btn-block">Login</button>
+      <div class="form-group">
+        <label for="email">Email address</label>
+        <input type="email" id="email" required autocomplete="username" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" required autocomplete="current-password" placeholder="Enter your password">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" id="loginBtn">Sign in</button>
       <div id="loginError" class="error-message"></div>
     </form>
+    <div class="login-security-note">
+      <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#shield"/></svg>
+      <span>Protected by Firebase Auth &amp; Firestore Security Rules</span>
+    </div>
   </div>
 </div>
 
 <!-- Dashboard -->
 <div id="dashboardPage" class="admin-container" style="display:none">
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
   <aside class="admin-sidebar" id="adminSidebar">
     <div class="sidebar-header">
-      <h2>Admin Panel</h2>
-      <button class="sidebar-close" id="sidebarClose">×</button>
+      <a href="/" target="_blank" rel="noopener" class="sidebar-brand" title="Open StudyLeem">
+        <span class="sidebar-brand-mark">SL</span>
+        <span class="sidebar-brand-text">
+          <strong>StudyLeem</strong>
+          <span>Admin Workspace</span>
+        </span>
+      </a>
+      <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Close menu">×</button>
     </div>
+
     <nav class="admin-nav">
-      <a href="#" class="admin-nav-link active" data-page="upload"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#upload"/></svg> Upload</a>
-      <a href="#" class="admin-nav-link" data-page="manage"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#book-open"/></svg> Manage</a>
-      <a href="#" class="admin-nav-link" data-page="stats"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#chart"/></svg> Stats</a>
-      <a href="#" class="admin-nav-link" data-page="rename"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#check-circle"/></svg> Name Approvals <span id="renameBadge" class="board-badge board-punjab" style="display:none;margin-left:.3rem">0</span></a>
-      <a href="#" class="admin-nav-link" id="legacyApprovalsLink" style="display:none" data-page="approvals"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#check-circle"/></svg> Old approvals <span id="approvalBadge" class="board-badge board-punjab" style="display:none;margin-left:.3rem">0</span></a>
-      <a href="#" class="admin-nav-link" data-page="messages"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#mail"/></svg> Messages</a>
-      <a href="#" class="admin-nav-link" data-page="blog"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#notes"/></svg> Blog</a>
-      <a href="#" class="admin-nav-link" data-page="social"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#info"/></svg> Social Links</a>
-      <a href="#" id="logoutBtn" class="admin-nav-link logout"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#log-out"/></svg> Logout</a>
+      <div class="sidebar-group-label">Content</div>
+      <a href="#" class="admin-nav-link active" data-page="upload">
+        <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#upload"/></svg>
+        <span>Upload</span>
+      </a>
+      <a href="#" class="admin-nav-link" data-page="manage">
+        <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#book-open"/></svg>
+        <span>Manage</span>
+      </a>
+      <a href="#" class="admin-nav-link" data-page="blog">
+        <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#notes"/></svg>
+        <span>Blog</span>
+      </a>
+
+      <div class="sidebar-group-label">Approvals</div>
+      <a href="#" class="admin-nav-link" data-page="summaries">
+        <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#sparkles"/></svg>
+        <span>Summaries</span>
+        <span id="summaryBadge" class="nav-badge" style="display:none">0</span>
+      </a>
+      <a href="#" class="admin-nav-link" data-page="rename">
+        <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#check-circle"/></svg>
+        <span>Name Approvals</span>
+        <span id="renameBadge" class="nav-badge" style="display:none">0</span>
+      </a>
+      <a href="#" class="admin-nav-link" id="legacyApprovalsLink" style="display:none" data-page="approvals">
+        <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#clock"/></svg>
+        <span>Old Approvals</span>
+        <span id="approvalBadge" class="nav-badge" style="display:none">0</span>
+      </a>
+
+      <div class="sidebar-group-label">Insights &amp; Settings</div>
+      <a href="#" class="admin-nav-link" data-page="stats">
+        <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#chart"/></svg>
+        <span>Stats &amp; Backup</span>
+      </a>
+      <a href="#" class="admin-nav-link" data-page="messages">
+        <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#mail"/></svg>
+        <span>Messages</span>
+        <span id="msgBadge" class="nav-badge blue" style="display:none">0</span>
+      </a>
+      <a href="#" class="admin-nav-link" data-page="social">
+        <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#link"/></svg>
+        <span>Social Links</span>
+      </a>
     </nav>
+
+    <div class="sidebar-footer">
+      <a href="/" target="_blank" rel="noopener" class="admin-nav-link">
+        <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#external"/></svg>
+        <span>View Website</span>
+      </a>
+      <a href="#" id="logoutBtn" class="admin-nav-link logout">
+        <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#log-out"/></svg>
+        <span>Logout</span>
+      </a>
+    </div>
   </aside>
 
   <main class="admin-main">
-    <div class="admin-header">
-      <button class="mobile-sidebar-toggle" id="sidebarToggle"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"/></svg></button>
-      <h1 id="pageTitle">Upload Material</h1>
-    </div>
+    <header class="admin-header">
+      <div class="header-left">
+        <button class="mobile-sidebar-toggle" id="sidebarToggle" type="button" aria-label="Open menu">
+          <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#menu"/></svg>
+        </button>
+        <h1 id="pageTitle">Upload Material</h1>
+      </div>
+      <div class="header-right">
+        <span class="sync-pill" id="syncPill" title="Last data sync time">
+          <span class="sync-dot"></span>
+          <span id="syncText">Connecting…</span>
+        </span>
+        <button type="button" class="btn btn-secondary btn-sm" id="globalRefreshBtn" title="Refresh data from Firebase">
+          <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#zap"/></svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </header>
 
     <div class="admin-content">
+
+      <!-- Global AI Summary Draft Notice -->
+      <div id="draftBanner" class="draft-banner" role="status">
+        <div class="draft-banner-left">
+          <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#sparkles"/></svg>
+          <span id="draftBannerText">AI summaries are ready for review.</span>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="openSummariesBtn">Review summaries</button>
+      </div>
 
       <!-- ── Upload ── -->
       <div id="uploadPage" class="admin-page active">
         <div class="upload-card">
+          <div class="card-head">
+            <div>
+              <h2>Add New Study Material</h2>
+              <p>Published immediately to the selected board's pages once submitted.</p>
+            </div>
+          </div>
 
           <form id="uploadForm">
-            <div class="form-group" style="margin-bottom:1.2rem;">
-              <label>Board * <small style="color:#6b7280;">(whose syllabus is this PDF for? it only appears on that board's pages)</small></label>
-              <select id="board" required><option value="federal">Federal Board (FBISE)</option><option value="punjab">Punjab Board (BISE Punjab)</option></select>
-            </div>
-            <div class="form-group" style="margin-bottom:1.2rem;">
-              <label>Which material are you uploading? * <small style="color:#6b7280;">(write it: Notes, Book, Main Exercise, Review Exercise, MCQs Explanation, Past Paper … or any new type)</small></label>
-              <input type="text" id="materialTypeText" list="typeSuggestions" required maxlength="50" autocomplete="off" placeholder="e.g. Notes  /  Book  /  Main Exercise  /  Review Exercise  /  MCQs Explanation">
-              <datalist id="typeSuggestions"></datalist>
-              <div class="preview-pill" id="typePreview">Type: — (write what you are uploading)</div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="board">Board * <small>Target syllabus</small></label>
+                <select id="board" required>
+                  <option value="federal">Federal Board (FBISE)</option>
+                  <option value="punjab">Punjab Board (BISE Punjab)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="materialTypeText">Material Type * <small>Notes, Book, Main Exercise…</small></label>
+                <input type="text" id="materialTypeText" list="typeSuggestions" required maxlength="50" autocomplete="off" placeholder="e.g. Notes, Book, Main Exercise, Past Paper">
+                <datalist id="typeSuggestions"></datalist>
+                <div class="preview-pill" id="typePreview">Type: — (write what you are uploading)</div>
+              </div>
             </div>
 
             <div class="form-row">
               <div class="form-group">
-                <label>Title *</label>
+                <label for="title">Title *</label>
                 <input type="text" id="title" required placeholder="e.g. Chapter 1: Introduction to Physics">
               </div>
               <div class="form-group">
-                <label>Class *</label>
+                <label for="class">Class *</label>
                 <select id="class" required>
-                  <option value="">Select</option>
-                  <option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
-                  <option value="9">9</option><option value="10">10</option>
-                  <option value="11">11</option><option value="12">12</option>
+                  <option value="">Select class</option>
+                  <option value="5">Class 5</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option>
+                  <option value="9">Class 9</option><option value="10">Class 10</option>
+                  <option value="11">Class 11</option><option value="12">Class 12</option>
                 </select>
               </div>
             </div>
 
-            <div class="form-row">
+            <div class="form-row-3">
               <div class="form-group">
-                <label>Subject *</label>
-                <input type="text" id="subject" required placeholder="e.g. Physics, Mathematics, Chemistry">
+                <label for="subject">Subject *</label>
+                <input type="text" id="subject" required placeholder="e.g. Physics, Mathematics">
               </div>
               <div class="form-group" id="chapterGroup">
-                <label id="chapterLabel">Chapter Number <small style="color:#6b7280;">(optional)</small></label>
+                <label for="chapterNumber" id="chapterLabel">Chapter No. <small>optional</small></label>
                 <input type="number" id="chapterNumber" min="1" placeholder="e.g. 1">
               </div>
+              <div class="form-group" id="exerciseRow">
+                <label for="exerciseNumber">Exercise No. <small>optional</small></label>
+                <input type="number" id="exerciseNumber" min="1" step="0.1" placeholder="e.g. 1 (for Ex 2.1)">
+              </div>
             </div>
 
-            <!-- Exercise number — only for exercise type -->
-            <div class="form-row" id="exerciseRow">
-              <div class="form-group">
-                <label>Exercise Number <small style="color:#6b7280;">(optional)</small></label>
-                <input type="number" id="exerciseNumber" min="1" step="0.1" placeholder="e.g. 1 (for Ex 2.1 enter 1)">
-                <small style="color:#6b7280;">For Exercise 2.1: Chapter=2, Exercise=1. Leave empty if not needed.</small>
+            <div class="form-row">
+              <div class="form-group" id="chapterTitleGroup">
+                <label for="chapterTitle" id="chapterTitleLabel">Item / Chapter Name <small>optional</small></label>
+                <input type="text" id="chapterTitle" placeholder="e.g. Introduction to Forces">
               </div>
-              <div class="form-group">
+              <div class="form-group" style="justify-content:flex-end;">
                 <div class="preview-pill" id="exercisePreview">Item: —</div>
+                <span class="field-hint">For Exercise 2.1: Chapter = 2, Exercise = 1. Leave empty if not needed.</span>
               </div>
             </div>
 
-            <div class="form-group" id="chapterTitleGroup">
-              <label id="chapterTitleLabel">Item / Chapter Name <small style="color:#6b7280;">(optional)</small></label>
-              <input type="text" id="chapterTitle" placeholder="e.g. Introduction to Forces">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="coverImage">Cover Image URL *</label>
+                <input type="url" id="coverImage" required placeholder="https://...">
+              </div>
+              <div class="form-group">
+                <label for="pdfLink">PDF Link * <small>Google Drive or Mega</small></label>
+                <input type="url" id="pdfLink" required placeholder="https://drive.google.com/file/d/... or https://mega.nz/file/...">
+                <div class="field-hint" id="pdfPreviewLink"></div>
+              </div>
             </div>
 
             <div class="form-group">
-              <label>Cover Image URL *</label>
-              <input type="url" id="coverImage" required placeholder="https://...">
+              <label for="description">Description *</label>
+              <textarea id="description" rows="3" required placeholder="Brief description of this material..."></textarea>
             </div>
 
             <div class="form-group">
-              <label>PDF Link * <small style="color:#6b7280;">(Google Drive or Mega share link)</small></label>
-              <input type="url" id="pdfLink" required placeholder="https://mega.nz/file/... or https://drive.google.com/file/d/...">
-              <div class="url-preview-link" id="pdfPreviewLink"></div>
-            </div>
-
-            <div class="form-group">
-              <label>Description *</label>
-              <textarea id="description" rows="3" required placeholder="Brief description of this material..."></textarea><label for="summary">Page summary (100–200 words, checked by you)</label><textarea id="summary" rows="7"></textarea>
+              <label for="summary">
+                <span>Page Summary <small>optional · 100–200 words, shown on the page</small></span>
+                <span id="uploadSummaryCount" class="word-meter">0 words</span>
+              </label>
+              <textarea id="summary" rows="5" placeholder="Write or paste a 100–200 word summary of this PDF for students..."></textarea>
             </div>
 
             <button type="submit" class="btn btn-primary btn-block">
+              <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#upload"/></svg>
               <span id="uploadBtnText">Upload Material</span>
             </button>
             <div id="uploadStatus" class="status-message"></div>
-            <div id="generatedUrl" style="display:none;margin-top:1rem;padding:1rem;background:#f0fdf4;border:1px solid #86efac;border-radius:8px;">
-              <strong><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#check-circle"/></svg> Material URL:</strong><br>
-              <a id="generatedUrlLink" href="#" target="_blank" style="color:#2563eb;word-break:break-all;"></a>
+            <div id="generatedUrl" class="upload-result-box" style="display:none;">
+              <strong>
+                <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#check-circle"/></svg>
+                Material published!
+              </strong>
+              <div class="upload-result-row">
+                <a id="generatedUrlLink" href="#" target="_blank" rel="noopener"></a>
+                <button type="button" class="btn btn-secondary btn-sm" id="copyGeneratedUrl">
+                  <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#clipboard"/></svg>
+                  Copy URL
+                </button>
+              </div>
             </div>
           </form>
         </div>
@@ -178,17 +267,76 @@
       <!-- ── Manage ── -->
       <div id="managePage" class="admin-page">
         <div class="manage-filters">
-          <input type="text" id="searchMaterials" placeholder="Search materials..." class="search-input">
-          <select id="filterBoard"><option value="">All Boards</option><option value="federal">Federal Board</option><option value="punjab">Punjab Board</option></select>
-          <select id="filterClass"><option value="">All Classes</option><option value="5">Class 5</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select>
+          <div class="search-wrap">
+            <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#search"/></svg>
+            <input type="text" id="searchMaterials" placeholder="Search title, subject, chapter… (press /)">
+          </div>
+          <select id="filterBoard">
+            <option value="">All Boards</option>
+            <option value="federal">Federal Board</option>
+            <option value="punjab">Punjab Board</option>
+          </select>
+          <select id="filterClass">
+            <option value="">All Classes</option>
+            <option value="5">Class 5</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option>
+            <option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option>
+          </select>
           <select id="filterType"><option value="">All Types</option></select>
+          <select id="filterSummary">
+            <option value="">All Summaries</option>
+            <option value="draft">✨ AI Draft Ready</option>
+            <option value="live">✓ Live Summary</option>
+            <option value="missing">— Missing Summary</option>
+          </select>
+          <span class="filter-count" id="materialsCount"></span>
         </div>
         <div class="table-responsive">
           <table class="admin-table">
-            <thead><tr><th>Cover</th><th>Board</th><th>Title</th><th>Type</th><th>Class</th><th>Subject</th><th>Ch/Ex</th><th>URL</th><th>Actions</th></tr></thead>
-            <tbody id="materialsTableBody"><tr><td colspan="9" class="loading">Loading...</td></tr></tbody>
+            <thead>
+              <tr>
+                <th>Cover</th>
+                <th>Board</th>
+                <th>Title</th>
+                <th>Type</th>
+                <th>Class</th>
+                <th>Subject</th>
+                <th>Ch / Ex</th>
+                <th>Summary</th>
+                <th>Link</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="materialsTableBody"><tr><td colspan="10" class="loading">Loading…</td></tr></tbody>
           </table>
         </div>
+      </div>
+
+      <!-- ── Summaries Approval (AI drafts from Summaries.gs) ── -->
+      <div id="summariesPage" class="admin-page">
+        <p class="page-intro">
+          <code>Summaries.gs</code> and <code>Summaries-Punjab.gs</code> write AI-generated drafts into <b>summaryDraft</b> without publishing them. Review each draft against the PDF, edit if needed (aim for <b>100–200 words</b>), then click <b>Approve &amp; Publish</b>.
+        </p>
+        <div class="manage-filters">
+          <select id="sumFilter">
+            <option value="draft">Waiting for approval (AI Draft)</option>
+            <option value="live">Approved (Live summary)</option>
+            <option value="missing">Missing summary</option>
+          </select>
+          <select id="sumBoard">
+            <option value="">Both boards</option>
+            <option value="federal">Federal</option>
+            <option value="punjab">Punjab</option>
+          </select>
+          <select id="sumClass">
+            <option value="">All classes</option>
+            <option value="5">Class 5</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option>
+            <option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option>
+          </select>
+          <button type="button" class="btn btn-success btn-sm" id="sumApproveAll">Approve all shown</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="sumReload">Reload</button>
+          <span class="filter-count" id="sumCount"></span>
+        </div>
+        <div id="summariesList"><p class="loading">Loading…</p></div>
       </div>
 
       <!-- ── Stats ── -->
@@ -199,12 +347,30 @@
           <div class="stat-card"><div class="stat-number" id="totalNotesStat">—</div><div class="stat-label">Notes</div></div>
           <span id="typeStatsExtra" style="display:contents"></span>
         </div>
-        <h3 style="margin:2rem 0 1rem;">By Board</h3>
+
+        <h3 class="section-heading">Summary Coverage</h3>
+        <div class="stats-grid">
+          <div class="stat-card highlight-warn" id="statCardDrafts" title="Click to review AI summary drafts">
+            <div class="stat-number" id="sumDraftCount">—</div>
+            <div class="stat-label">AI Drafts Waiting →</div>
+          </div>
+          <div class="stat-card highlight-success">
+            <div class="stat-number" id="sumLiveCount">—</div>
+            <div class="stat-label">Live Summaries</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-number" id="sumMissingCount">—</div>
+            <div class="stat-label">Missing Summaries</div>
+          </div>
+        </div>
+
+        <h3 class="section-heading">By Board</h3>
         <div class="stats-grid">
           <div class="stat-card"><div class="stat-number" id="boardFederalCount">—</div><div class="stat-label">Federal Board (FBISE)</div></div>
           <div class="stat-card"><div class="stat-number" id="boardPunjabCount">—</div><div class="stat-label">Punjab Board</div></div>
         </div>
-        <h3 style="margin:2rem 0 1rem;">By Class (both boards)</h3>
+
+        <h3 class="section-heading">By Class (both boards)</h3>
         <div class="stats-grid">
           <div class="stat-card"><div class="stat-number" id="class5Count">—</div><div class="stat-label">Class 5</div></div>
           <div class="stat-card"><div class="stat-number" id="class6Count">—</div><div class="stat-label">Class 6</div></div>
@@ -215,12 +381,20 @@
           <div class="stat-card"><div class="stat-number" id="class11Count">—</div><div class="stat-label">Class 11</div></div>
           <div class="stat-card"><div class="stat-number" id="class12Count">—</div><div class="stat-label">Class 12</div></div>
         </div>
-        <div class="tool-card">
+
+        <div class="tool-card" style="margin-top:1.5rem">
           <strong>Backup &amp; Import</strong>
-          <p>Export all materials as JSON, restore from a JSON file (e.g. saved from your old site's <code>/api/materials</code>), or copy from the old Firebase project. IDs are preserved; safe to run more than once.</p>
+          <p>Export all materials as JSON, restore from a JSON file, or copy from the old Firebase project. IDs are preserved; safe to run more than once.</p>
           <div class="tool-actions">
-            <button type="button" id="exportBtn" class="btn btn-secondary"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#download"/></svg> Export JSON</button>
-            <label class="btn btn-secondary" style="cursor:pointer"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#upload"/></svg> Import JSON<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+            <button type="button" id="exportBtn" class="btn btn-secondary">
+              <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#download"/></svg>
+              Export JSON
+            </button>
+            <label class="btn btn-secondary" style="cursor:pointer">
+              <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#upload"/></svg>
+              Import JSON
+              <input type="file" id="importFile" accept=".json,application/json" hidden>
+            </label>
             <button type="button" id="importBtn" class="btn btn-primary">Import from old Firebase</button>
           </div>
           <div id="importStatus" class="tool-status"></div>
@@ -230,40 +404,66 @@
       <!-- ── Social links ── -->
       <div id="socialPage" class="admin-page">
         <div class="upload-card">
-          <p style="margin:0 0 1rem;color:#475569;line-height:1.6;">Paste the full link (starting with <code>https://</code>) of each StudyLeem page or profile. They appear as icons in the website footer on every page, and are added to the site's structured data (<code>sameAs</code>) so Google can connect your profiles to the website. Leave a box empty to hide that icon.</p>
+          <div class="card-head">
+            <div>
+              <h2>Footer Social Links</h2>
+              <p>Paste the full link (starting with <code>https://</code>). Shown in the footer on every page and in Google <code>sameAs</code> structured data.</p>
+            </div>
+          </div>
           <form id="socialForm">
             <div id="socialRows"></div>
-            <button type="button" class="btn" id="socialAddBtn" style="border:1px dashed #64748b;margin:0 .5rem .75rem 0">+ Add link</button>
-            <button type="submit" class="btn btn-primary" id="socialSaveBtn">Save social links</button>
-            <div id="socialStatus" class="status-message" style="margin-top:1rem;"></div>
+            <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.75rem">
+              <button type="button" class="btn btn-secondary" id="socialAddBtn">+ Add link</button>
+              <button type="submit" class="btn btn-primary" id="socialSaveBtn">Save social links</button>
+            </div>
+            <div id="socialStatus" class="status-message"></div>
           </form>
         </div>
       </div>
 
-      <!-- ── Name Approvals (the Drive scripts suggest a file name; you approve or edit it BEFORE rename + rebrand) ── -->
+      <!-- ── Name Approvals ── -->
       <div id="renamePage" class="admin-page">
-        <p style="margin:0 0 .8rem;color:#475569;font-size:.9rem">The Drive script reads the first pages of every new PDF and <b>suggests a name</b>. Check it against the page-1 preview, <b>edit it if needed</b>, then press Approve. Approved PDFs are renamed in their folder and, about 8 hours later, rebranded and published automatically. Reject = leave the PDF untouched.</p>
+        <p class="page-intro">
+          The Drive script reads the first pages of every new PDF and <b>suggests a name</b>. Check it against the page-1 preview, <b>edit it if needed</b>, then press Approve. Approved PDFs are renamed and rebranded automatically. Reject leaves the PDF untouched.
+        </p>
         <div class="manage-filters">
-          <select id="rqFilter"><option value="suggested">Waiting for approval</option><option value="approved">Approved (waiting to be renamed)</option><option value="renamed">Renamed (waiting for rebrand)</option><option value="done">Rebranded and published</option><option value="rejected">Rejected</option><option value="error">Needs attention</option></select>
-          <select id="rqBoard"><option value="">Both boards</option><option value="federal">Federal</option><option value="punjab">Punjab</option></select>
-          <button type="button" class="btn btn-primary" id="rqApproveAll">Approve all shown</button>
-          <button type="button" class="btn" id="rqReload">Reload</button> <span id="rqTime" style="font-size:.75rem;color:#64748b"></span>
+          <select id="rqFilter">
+            <option value="suggested">Waiting for approval</option>
+            <option value="approved">Approved (waiting to be renamed)</option>
+            <option value="renamed">Renamed (waiting for rebrand)</option>
+            <option value="done">Rebranded and published</option>
+            <option value="rejected">Rejected</option>
+            <option value="error">Needs attention</option>
+          </select>
+          <select id="rqBoard">
+            <option value="">Both boards</option>
+            <option value="federal">Federal</option>
+            <option value="punjab">Punjab</option>
+          </select>
+          <button type="button" class="btn btn-primary btn-sm" id="rqApproveAll">Approve all shown</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="rqReload">Reload</button>
+          <span class="filter-count" id="rqTime"></span>
         </div>
-        <div id="rqList"><p class="loading">Loading...</p></div>
+        <div id="rqList"><p class="loading">Loading…</p></div>
       </div>
 
-      <!-- ── Approvals (files sent by the Drive auto-publishers wait here) ── -->
+      <!-- ── Old Approvals ── -->
       <div id="approvalsPage" class="admin-page">
-        <p style="margin:0 0 .8rem;color:#475569;font-size:.9rem">PDFs processed by the Google Drive auto-publishers are <b>not live</b> until you approve them here. Approve = publish on the website. Reject = keep it hidden (you can restore or delete it later).</p>
+        <p class="page-intro">
+          PDFs processed by the Google Drive auto-publishers are <b>not live</b> until you approve them here. Approve publishes on the website; Reject keeps it hidden.
+        </p>
         <div class="manage-filters">
-          <select id="approvalFilter"><option value="pending">Waiting for approval</option><option value="rejected">Rejected</option></select>
-          <button type="button" class="btn btn-primary" id="approveAllBtn">Approve all shown</button>
-          <button type="button" class="btn" id="approvalsReload">Reload</button>
+          <select id="approvalFilter">
+            <option value="pending">Waiting for approval</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <button type="button" class="btn btn-primary btn-sm" id="approveAllBtn">Approve all shown</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="approvalsReload">Reload</button>
         </div>
         <div class="table-responsive">
           <table class="admin-table">
             <thead><tr><th>Item</th><th>Board</th><th>Class</th><th>Type</th><th>What</th><th>PDF</th><th>Date</th><th>Actions</th></tr></thead>
-            <tbody id="approvalsBody"><tr><td colspan="8" class="loading">Loading...</td></tr></tbody>
+            <tbody id="approvalsBody"><tr><td colspan="8" class="loading">Loading…</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -271,28 +471,45 @@
       <!-- ── Messages ── -->
       <div id="messagesPage" class="admin-page">
         <div class="manage-filters">
-          <input type="text" id="searchMessages" placeholder="Search messages..." class="search-input">
-          <select id="filterMessageStatus"><option value="">All</option><option value="unread">Unread</option><option value="read">Read</option></select>
+          <div class="search-wrap">
+            <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#search"/></svg>
+            <input type="text" id="searchMessages" placeholder="Search messages…">
+          </div>
+          <select id="filterMessageStatus">
+            <option value="">All</option>
+            <option value="unread">Unread</option>
+            <option value="read">Read</option>
+          </select>
         </div>
         <div class="table-responsive">
           <table class="admin-table">
             <thead><tr><th>Status</th><th>Name</th><th>Email</th><th>Type</th><th>Preview</th><th>Date</th><th>Actions</th></tr></thead>
-            <tbody id="messagesTableBody"><tr><td colspan="7" class="loading">Loading...</td></tr></tbody>
+            <tbody id="messagesTableBody"><tr><td colspan="7" class="loading">Loading…</td></tr></tbody>
           </table>
         </div>
       </div>
 
+      <!-- ── Blog ── -->
       <div id="blogPage" class="admin-page">
         <div class="manage-filters">
-          <input type="text" id="searchBlog" placeholder="Search posts..." class="search-input">
-          <select id="filterBlogStatus"><option value="">All</option><option value="published">Published</option><option value="draft">Draft</option></select>
-          <button type="button" class="btn btn-primary" id="newBlogBtn">+ New post</button>
+          <div class="search-wrap">
+            <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#search"/></svg>
+            <input type="text" id="searchBlog" placeholder="Search posts…">
+          </div>
+          <select id="filterBlogStatus">
+            <option value="">All</option>
+            <option value="published">Published</option>
+            <option value="draft">Draft</option>
+          </select>
+          <button type="button" class="btn btn-primary btn-sm" id="newBlogBtn">+ New post</button>
         </div>
-        <p style="font-size:.85rem;color:#64748b;margin:.2rem 0 1rem">A new article is generated automatically every week by your Google Apps Script (source: <b>auto-blog</b>). You can edit, unpublish or delete any post here, or write your own.</p>
+        <p class="page-intro">
+          A new article is generated automatically every week by your Google Apps Script (source: <b>auto-blog</b>). You can edit, unpublish, or delete any post here, or write your own.
+        </p>
         <div class="table-responsive">
           <table class="admin-table">
             <thead><tr><th>Title</th><th>Category</th><th>Status</th><th>Source</th><th>Date</th><th>Actions</th></tr></thead>
-            <tbody id="blogTableBody"><tr><td colspan="6" class="loading">Loading...</td></tr></tbody>
+            <tbody id="blogTableBody"><tr><td colspan="6" class="loading">Loading…</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -303,68 +520,194 @@
 
 <!-- Blog Modal -->
 <div id="blogModal" class="modal">
-  <div class="modal-content" style="max-width:860px">
-    <div class="modal-header"><h2 id="blogModalTitle">New post</h2><button id="closeBlogModal" class="modal-close" type="button">×</button></div>
-    <form id="blogForm">
-      <input type="hidden" id="blogIsNew">
-      <input type="hidden" id="blogHadPub">
-      <div class="form-row">
-        <div class="form-group"><label>Title *</label><input type="text" id="blogTitle" required maxlength="200"></div>
-        <div class="form-group"><label>URL slug * <small>(cannot change after saving)</small></label><input type="text" id="blogSlug" required maxlength="90" placeholder="how-to-study-physics-for-fbise"></div>
+  <div class="modal-content modal-lg">
+    <div class="modal-header">
+      <div>
+        <h2 id="blogModalTitle">New post</h2>
       </div>
-      <div class="form-row">
-        <div class="form-group"><label>Category</label>
-          <select id="blogCategory"><option>Study Tips</option><option>Exam Preparation</option><option>Subject Guides</option><option>Time Management</option><option>Smart Learning with AI</option><option>Student Wellbeing</option><option>Career &amp; Guidance</option></select></div>
-        <div class="form-group"><label>Status</label><select id="blogStatus"><option value="published">Published</option><option value="draft">Draft (hidden)</option></select></div>
+      <button id="closeBlogModal" class="modal-close" type="button">×</button>
+    </div>
+    <form id="blogForm" style="display:flex;flex-direction:column;min-height:0;flex:1;">
+      <div class="modal-scroll">
+        <input type="hidden" id="blogIsNew">
+        <input type="hidden" id="blogHadPub">
+        <div class="form-row">
+          <div class="form-group"><label for="blogTitle">Title *</label><input type="text" id="blogTitle" required maxlength="200"></div>
+          <div class="form-group"><label for="blogSlug">URL slug * <small>cannot change after saving</small></label><input type="text" id="blogSlug" required maxlength="90" placeholder="how-to-study-physics-for-fbise"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="blogCategory">Category</label>
+            <select id="blogCategory"><option>Study Tips</option><option>Exam Preparation</option><option>Subject Guides</option><option>Time Management</option><option>Smart Learning with AI</option><option>Student Wellbeing</option><option>Career &amp; Guidance</option></select>
+          </div>
+          <div class="form-group"><label for="blogStatus">Status</label><select id="blogStatus"><option value="published">Published</option><option value="draft">Draft (hidden)</option></select></div>
+        </div>
+        <div class="form-group"><label for="blogExcerpt">Excerpt <small>shown on cards, max ~180 chars</small></label><textarea id="blogExcerpt" rows="2" maxlength="400"></textarea></div>
+        <div class="form-row">
+          <div class="form-group"><label for="blogMeta">Meta description <small>Google snippet, ≤155 chars</small></label><input type="text" id="blogMeta" maxlength="200"></div>
+          <div class="form-group"><label for="blogKeywords">Keywords <small>comma separated</small></label><input type="text" id="blogKeywords" maxlength="400"></div>
+        </div>
+        <div class="form-group"><label for="blogContent">Content * <small>Markdown: ## Heading, - list, **bold**, [text](/leemai#quiz)</small></label><textarea id="blogContent" rows="14" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem"></textarea></div>
+        <div id="blogPreview" class="bp-body" style="display:none;border:1px solid var(--ad-border);border-radius:10px;padding:1rem;max-height:320px;overflow:auto;background:var(--ad-surface-2)"></div>
+        <div id="blogMsg" class="status-message"></div>
       </div>
-      <div class="form-group"><label>Excerpt <small>(shown on cards, max ~180 chars)</small></label><textarea id="blogExcerpt" rows="2" maxlength="400"></textarea></div>
-      <div class="form-row">
-        <div class="form-group"><label>Meta description <small>(Google snippet, ≤155 chars)</small></label><input type="text" id="blogMeta" maxlength="200"></div>
-        <div class="form-group"><label>Keywords <small>(comma separated)</small></label><input type="text" id="blogKeywords" maxlength="400"></div>
-      </div>
-      <div class="form-group"><label>Content * <small>(Markdown: ## Heading, - list, **bold**, [text](/leemai#quiz))</small></label><textarea id="blogContent" rows="16" style="font-family:monospace;font-size:.88rem"></textarea></div>
-      <div id="blogPreview" class="bp-body" style="display:none;border:1px solid #e2e8f0;border-radius:10px;padding:1rem;max-height:340px;overflow:auto;margin-bottom:1rem"></div>
-      <div id="blogMsg" class="status-message"></div>
-      <div style="display:flex;gap:.8rem;justify-content:flex-end;margin-top:1rem;flex-wrap:wrap">
+      <div class="modal-footer">
         <button type="button" class="btn btn-secondary" id="blogPreviewBtn">Preview</button>
-        <button type="button" class="btn btn-secondary" id="closeBlogModal2">Cancel</button>
-        <button type="submit" class="btn btn-primary" id="blogSaveBtn">Save post</button>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-secondary" id="closeBlogModal2">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="blogSaveBtn">Save post</button>
+        </div>
       </div>
     </form>
   </div>
 </div>
 
-<!-- Edit Modal -->
+<!-- Improved Edit Material Modal -->
 <div id="editModal" class="modal">
-  <div class="modal-content">
+  <div class="modal-content modal-xl">
     <div class="modal-header">
-      <h2>Edit Material</h2>
-      <button id="closeEditModal" class="modal-close">×</button>
-    </div>
-    <form id="editForm">
-      <input type="hidden" id="editId">
-      <input type="hidden" id="editType">
-      <div class="form-group"><label>Type</label><div class="preview-pill" id="editTypeShow" style="margin-top:0">—</div></div>
-      <div class="form-group"><label>Board *</label><select id="editBoard" required><option value="federal">Federal Board (FBISE)</option><option value="punjab">Punjab Board (BISE Punjab)</option></select></div>
-      <div class="form-row">
-        <div class="form-group"><label>Title *</label><input type="text" id="editTitle" required></div>
-        <div class="form-group"><label>Class *</label><select id="editClass" required><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select></div>
+      <div>
+        <h2>Edit Material</h2>
+        <div class="modal-sub" id="editModalSubtitle">—</div>
       </div>
-      <div class="form-row">
-        <div class="form-group"><label>Subject *</label><input type="text" id="editSubject" required></div>
-        <div class="form-group" id="editChapterRow">
-          <label>Chapter Number</label><input type="number" id="editChapterNumber">
-          <label style="margin-top:.5rem;">Exercise Number</label><input type="number" id="editExerciseNumber" step="0.1">
-          <label id="editReviewRow" style="margin-top:.5rem;display:none;gap:.5rem;align-items:center;"><input type="checkbox" id="editReview" style="width:auto"> This is a Review Exercise (no exercise number)</label>
-          <label style="margin-top:.5rem;">Item / Chapter Name</label><input type="text" id="editChapterTitle">
+      <button id="closeEditModal" class="modal-close" type="button">×</button>
+    </div>
+    <form id="editForm" style="display:flex;flex-direction:column;min-height:0;flex:1;">
+      <div class="modal-scroll">
+        <input type="hidden" id="editId">
+        <input type="hidden" id="editType">
+
+        <div class="edit-grid">
+          <!-- Left column: Metadata & Links -->
+          <div class="edit-col-panel">
+            <div class="edit-section-title">
+              <span>Details &amp; Placement</span>
+              <span class="preview-pill" id="editTypeShow" style="margin:0">—</span>
+            </div>
+
+            <div class="form-group">
+              <label for="editTitle">Title *</label>
+              <input type="text" id="editTitle" required>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="editBoard">Board *</label>
+                <select id="editBoard" required>
+                  <option value="federal">Federal Board (FBISE)</option>
+                  <option value="punjab">Punjab Board (BISE Punjab)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="editClass">Class *</label>
+                <select id="editClass" required>
+                  <option value="5">Class 5</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option>
+                  <option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option>
+                </select>
+              </div>
+            </div>
+            <div id="editBoardHint" class="field-hint warn" style="display:none;margin:-.5rem 0 .75rem">Punjab Board material must be Class 9–12.</div>
+
+            <div class="form-group">
+              <label for="editSubject">Subject *</label>
+              <input type="text" id="editSubject" required>
+            </div>
+
+            <div id="editChapterRow">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="editChapterNumber">Chapter Number</label>
+                  <input type="number" id="editChapterNumber">
+                </div>
+                <div class="form-group">
+                  <label for="editExerciseNumber">Exercise Number</label>
+                  <input type="number" id="editExerciseNumber" step="0.1">
+                </div>
+              </div>
+              <div class="form-group" id="editReviewRow" style="display:none;">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="editReview">
+                  <span>This is a Review Exercise (no exercise number)</span>
+                </label>
+              </div>
+              <div class="form-group">
+                <label for="editChapterTitle">Item / Chapter Name</label>
+                <input type="text" id="editChapterTitle">
+              </div>
+            </div>
+
+            <div class="edit-section-title" style="margin-top:1.1rem">Links &amp; Cover</div>
+            <div class="form-group">
+              <label for="editCoverImage">Cover Image URL</label>
+              <input type="url" id="editCoverImage" placeholder="https://...">
+            </div>
+            <div class="form-group">
+              <label for="editPdfLink">PDF Link</label>
+              <input type="url" id="editPdfLink" placeholder="https://...">
+            </div>
+          </div>
+
+          <!-- Right column: Preview, Description & Summary -->
+          <div class="edit-col-panel">
+            <div class="edit-section-title">Quick Preview</div>
+            <div class="edit-preview-strip">
+              <img id="editCoverPreview" alt="Cover preview" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='68'%3E%3Crect fill='%23e2e8f0' width='52' height='68'/%3E%3C/svg%3E">
+              <div class="edit-preview-info">
+                <strong id="editPreviewTitle" style="display:block;font-size:.86rem;line-height:1.3;word-break:break-word;">—</strong>
+                <div class="edit-preview-links">
+                  <a id="editLiveUrlBtn" href="#" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">
+                    <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#external"/></svg>
+                    Live page
+                  </a>
+                  <a id="editPdfOpenBtn" href="#" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">
+                    <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#file"/></svg>
+                    Open PDF
+                  </a>
+                  <button type="button" id="editCopyUrlBtn" class="btn btn-secondary btn-sm">
+                    <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#clipboard"/></svg>
+                    Copy URL
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="editDescription">Description</label>
+              <textarea id="editDescription" rows="3"></textarea>
+            </div>
+
+            <div class="edit-section-title" style="margin-top:1rem">
+              <span>Page Summary</span>
+              <span id="editSummaryCount" class="word-meter">0 words</span>
+            </div>
+
+            <div id="editSummaryBadge" class="ai-draft-callout">
+              <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="margin-top:2px"><use href="/icons.svg#sparkles"/></svg>
+              <div style="flex:1">
+                <strong>AI Draft ready for review.</strong> Saving below will approve &amp; publish this summary and clear the draft.
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="editDiscardDraftBtn">Discard</button>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0">
+              <textarea id="editSummary" rows="9" placeholder="100–200 word summary shown on the material page…"></textarea>
+              <span class="field-hint">Aim for 100–200 words describing topics, key terms, and question types.</span>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="form-group"><label>Cover Image URL</label><input type="url" id="editCoverImage"></div>
-      <div class="form-group"><label>PDF Link</label><input type="url" id="editPdfLink"></div>
-      <div class="form-group"><label>Description</label><textarea id="editDescription" rows="3"></textarea><label for="editSummary">Page summary (100–200 words, checked by you) <span id="editSummaryBadge" style="display:none;background:#fef3c7;color:#92400e;font-size:.75rem;padding:.15rem .45rem;border-radius:4px;margin-left:.4rem;">AI Draft ready — review &amp; save</span></label><textarea id="editSummary" rows="7"></textarea></div>
-      <div style="display:flex;gap:1rem;justify-content:flex-end;margin-top:1.5rem;">
-        <button type="button" class="btn btn-secondary" id="closeEditModal2">Cancel</button>
-        <button type="submit" class="btn btn-primary">Save Changes</button>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger btn-sm" id="editDeleteBtn">
+          <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#trash"/></svg>
+          Delete item
+        </button>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-secondary" id="closeEditModal2">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="editSaveBtn">
+            <svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/icons.svg#save"/></svg>
+            Save Changes
+          </button>
+        </div>
       </div>
     </form>
   </div>
@@ -375,11 +718,13 @@
   <div class="modal-content">
     <div class="modal-header">
       <h2>Contact Message</h2>
-      <button id="closeViewMessage" class="modal-close">×</button>
+      <button id="closeViewMessage" class="modal-close" type="button">×</button>
     </div>
-    <div id="viewMessageBody"></div>
+    <div class="modal-scroll" id="viewMessageBody"></div>
   </div>
 </div>
+
+<div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
 <script type="module" src="/firebase-client.js"></script>
 <script src="/blog-md.js"></script>

@@ -18,14 +18,14 @@ function renderBlog(list) {
     return `<tr>
       <td style="max-width:280px">${escHtml(p.title)}<div style="font-size:.74rem;color:#94a3b8">/blog/${escHtml(p.slug)}</div></td>
       <td>${escHtml(p.category || '')}</td>
-      <td><span style="font-weight:600;color:${pub ? '#16a34a' : '#d97706'}">${pub ? 'Published' : 'Draft'}</span></td>
+      <td><span class="sum-badge ${pub ? 'live' : 'draft'}">${pub ? 'Published' : 'Draft'}</span></td>
       <td>${p.source === 'auto-blog' ? 'AI (auto)' : 'Admin'}</td>
-      <td>${date}</td>
+      <td style="white-space:nowrap">${date}</td>
       <td><div class="table-actions">
         <button class="btn btn-secondary btn-sm" data-blog-edit="${escHtml(p.slug)}">Edit</button>
         <button class="btn btn-secondary btn-sm" data-blog-toggle="${escHtml(p.slug)}">${pub ? 'Unpublish' : 'Publish'}</button>
-        <a class="btn btn-secondary btn-sm" href="/blog/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener">View</a>
-        <button class="btn btn-danger btn-sm" data-blog-del="${escHtml(p.slug)}">Delete</button>
+        <a class="btn btn-ghost btn-icon" href="/blog/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener" title="View post">${ic('external')}</a>
+        <button class="btn btn-danger btn-icon" data-blog-del="${escHtml(p.slug)}" title="Delete">${ic('trash')}</button>
       </div></td></tr>`;
   }).join('');
 }
@@ -44,7 +44,9 @@ function openBlogModal(p) {
   $b('blogIsNew').value = isNew ? '1' : '';
   $b('blogHadPub').value = p && p.publishedAt ? '1' : '';
   $b('blogTitle').value = p ? p.title : '';
-  $b('blogSlug').value = p ? p.slug : ''; $b('blogSlug').readOnly = !isNew;
+  $b('blogSlug').value = p ? p.slug : '';
+  $b('blogSlug').readOnly = !isNew;
+  $b('blogSlug').dataset.touched = isNew ? '' : '1';
   const cat = $b('blogCategory'), c = p && p.category;
   if (c && ![...cat.options].some(o => o.value === c)) cat.add(new Option(c, c));
   cat.value = c || 'Study Tips';
@@ -53,7 +55,7 @@ function openBlogModal(p) {
   $b('blogMeta').value = p ? (p.metaDescription || '') : '';
   $b('blogKeywords').value = p ? (p.keywords || '') : '';
   $b('blogContent').value = p ? (p.content || '') : '';
-  $b('blogPreview').style.display = 'none'; $b('blogMsg').textContent = '';
+  $b('blogPreview').style.display = 'none'; $b('blogMsg').textContent = ''; $b('blogMsg').className = 'status-message';
   $b('blogModal').classList.add('active');
 }
 window.editBlog = slug => openBlogModal(allBlog.find(x => x.slug === slug));
@@ -61,11 +63,19 @@ window.toggleBlog = async slug => {
   const p = allBlog.find(x => x.slug === slug); if (!p) return;
   const to = p.status === 'published' ? 'draft' : 'published';
   if (!confirm(`${to === 'published' ? 'Publish' : 'Unpublish'} "${p.title}"?`)) return;
-  try { await Blog.save(slug, { ...p, status: to, hadPublishedAt: !!p.publishedAt }, false); await loadBlog(); } catch (e) { alert(e.message); }
+  try {
+    await Blog.save(slug, { ...p, status: to, hadPublishedAt: !!p.publishedAt }, false);
+    if (typeof toast === 'function') toast(to === 'published' ? 'Post published' : 'Post moved to draft', 'success');
+    await loadBlog();
+  } catch (e) { (typeof toast === 'function' ? toast : alert)(e.message, 'error'); }
 };
 window.deleteBlog = async slug => {
   const p = allBlog.find(x => x.slug === slug); if (!p || !confirm(`Delete "${p.title}" permanently?`)) return;
-  try { await Blog.remove(slug); await loadBlog(); } catch (e) { alert(e.message); }
+  try {
+    await Blog.remove(slug);
+    if (typeof toast === 'function') toast('Post deleted', 'success');
+    await loadBlog();
+  } catch (e) { (typeof toast === 'function' ? toast : alert)(e.message, 'error'); }
 };
 
 $b('newBlogBtn').onclick = () => openBlogModal(null);
