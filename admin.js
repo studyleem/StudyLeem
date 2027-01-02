@@ -1321,7 +1321,7 @@ function nameCheckBoard(name, board) {
 }
 function rqCheckHtml(name, board) {
   const c = nameCheckBoard(name, board);
-  if (!c.ok) return '<span class="rq-bad">✗ The publisher would not accept this name: ' + escHtml(c.reason) + '</span>';
+  if (!c.ok) return '<span style="color:#b45309">⚠ Heads-up: the Auto-Publisher may not accept this name (' + escHtml(c.reason) + '). You can still approve it - it will be renamed and rebranded exactly as written.</span>';
   return '<span class="rq-ok">✓ OK — Class ' + escHtml(c.info.cls) + ' · ' + escHtml(c.info.subject) + ' · ' + escHtml(c.info.type) + (c.info.item ? ' · ' + escHtml(c.info.item) : '') + '</span>';
 }
 function rqImgOk(t) { return /^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(t || ''); }
@@ -1370,10 +1370,10 @@ function renderRename() {
 }
 async function rqApprove(id) {
   const card = document.querySelector('[data-card="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
-  const name = card ? card.querySelector('.rq-name').value.trim() : '';
-  const rec = allRename.find(x => x.id === id) || {};
-  const c = nameCheckBoard(name, rec.board);
-  if (!c.ok) { toast('Cannot approve: ' + c.reason, 'warn'); return false; }
+  let name = card ? card.querySelector('.rq-name').value.trim() : '';
+  if (!name) { toast('Type a name first', 'warn'); return false; }
+  if (!/\.pdf$/i.test(name)) { name += '.pdf'; if (card) card.querySelector('.rq-name').value = name; }
+  // the admin decides: there is no blocking check of the name
   try { await NameQueue.approve(id, name); rqLocal(id, { status: 'approved', finalName: name }); return true; }
   catch (e) { toast('Error: ' + e.message, 'error'); return false; }
 }
@@ -1394,19 +1394,20 @@ document.addEventListener('click', async e => {
   }
   if (t.id === 'rqApproveAll') {
     const list = shownRename().filter(x => x.status === 'suggested'); if (!list.length) return;
-    if (!confirm('Approve ' + list.length + ' name(s) exactly as shown in the boxes? Names the publisher would not accept are skipped.')) return;
+    if (!confirm('Approve ' + list.length + ' name(s) exactly as shown in the boxes?')) return;
     t.disabled = true; let ok = 0, skipped = 0, failed = '';
     const todo = list.map(p => ({ p, name: ((document.querySelector('[data-card="' + (window.CSS && CSS.escape ? CSS.escape(p.id) : p.id) + '"] .rq-name') || {}).value || '').trim() }));
     const worker = async () => {
       while (todo.length) {
-        const { p, name } = todo.shift();
-        if (!nameCheckBoard(name, p.board).ok) { skipped++; continue; }
-        try { await NameQueue.approve(p.id, name); p.status = 'approved'; p.finalName = name; ok++; } catch (err) { failed = err.message; }
+        const it = todo.shift(), p = it.p; let name = it.name;
+        if (!name) { skipped++; continue; }
+        if (!/\.pdf$/i.test(name)) name += '.pdf';
+        try { await NameQueue.approve(p.id, name); p.status = 'approved'; p.finalName = name; ok++; } catch (err) { failed = err.message; skipped++; }
       }
     };
     await Promise.all([worker(), worker(), worker(), worker()]);
     t.disabled = false; rqCacheSet(allRename); renderRename(); setRenameBadge();
-    toast(ok + ' approved' + (skipped ? ', ' + skipped + ' skipped' : '') + (failed ? '. Error: ' + failed : ''), failed ? 'warn' : 'success');
+    toast(ok + ' approved' + (skipped ? ', ' + skipped + ' not approved (empty name or an error)' : '') + (failed ? '. Error: ' + failed : ''), failed ? 'warn' : 'success');
   }
   if (t.id === 'rqReload') loadRename(true);
 });
